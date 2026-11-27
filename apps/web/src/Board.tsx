@@ -1,6 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Application, Container, Graphics, Text } from 'pixi.js';
-import { rectangle, type GalaxyMap, type Hex, type Spectral } from '@driftward/rules';
+import {
+  rectangle,
+  systemPlanets,
+  type DeckState,
+  type GalaxyMap,
+  type Habitability,
+  type Hex,
+  type Spectral,
+} from '@driftward/rules';
 
 const SIZE = 18;
 const SQRT3 = Math.sqrt(3);
@@ -11,6 +19,13 @@ const SPECTRAL_COLOUR: Record<Spectral, number> = {
   G: 0xffe27a,
   K: 0xffad5c,
   M: 0xff6b5c,
+};
+
+const HABITABILITY_CODE: Record<Habitability, string> = {
+  prime: 'P',
+  marginal: 'M',
+  hostile: 'H',
+  barren: 'B',
 };
 
 const PLAYER_COLOUR = [0x4fc3f7, 0xef5350, 0x66bb6a, 0xffca28];
@@ -27,7 +42,14 @@ const corners = (h: Hex): number[] => {
   return points;
 };
 
-const draw = (map: GalaxyMap): Container => {
+const label = (text: string, fill: number, x: number, y: number): Text => {
+  const t = new Text({ text, style: { fill, fontSize: 9, fontFamily: 'system-ui, sans-serif' } });
+  t.anchor.set(0.5, 0);
+  t.position.set(x, y);
+  return t;
+};
+
+const draw = (map: GalaxyMap, decks: DeckState, onExplore: (id: string) => void): Container => {
   const world = new Container();
 
   const nebulae = new Graphics();
@@ -46,35 +68,52 @@ const draw = (map: GalaxyMap): Container => {
   });
   world.addChild(entries);
 
-  const stars = new Graphics();
-  const labels = new Container();
   for (const s of map.stars) {
     const c = centre(s.hex);
     const colour = SPECTRAL_COLOUR[s.spectral];
-    stars.circle(c.x, c.y, SIZE * 0.55).fill({ color: colour, alpha: 0.18 });
-    stars.circle(c.x, c.y, SIZE * 0.28).fill({ color: colour });
-    const label = new Text({
-      text: s.name,
-      style: { fill: 0x9aa7c2, fontSize: 9, fontFamily: 'system-ui, sans-serif' },
-    });
-    label.anchor.set(0.5, 0);
-    label.position.set(c.x, c.y + SIZE * 0.45);
-    labels.addChild(label);
+    const planets = systemPlanets(decks, s.id);
+    const star = new Container();
+    const g = new Graphics();
+    g.poly(corners(s.hex)).fill({ color: 0x000000, alpha: 0.001 });
+    if (planets) g.poly(corners(s.hex)).stroke({ width: 1.5, color: colour, alpha: 0.6 });
+    g.circle(c.x, c.y, SIZE * 0.55).fill({ color: colour, alpha: 0.18 });
+    g.circle(c.x, c.y, SIZE * 0.28).fill({ color: colour });
+    star.addChild(g, label(s.name, 0x9aa7c2, c.x, c.y + SIZE * 0.45));
+    if (planets) {
+      const text =
+        planets.length === 0
+          ? 'empty'
+          : planets.map((p) => `${HABITABILITY_CODE[p.habitability]}${p.cap}${p.rich ? '★' : ''}`).join(' ');
+      star.addChild(label(text, 0xe6edf7, c.x, c.y + SIZE * 0.95));
+    } else {
+      star.eventMode = 'static';
+      star.cursor = 'pointer';
+      star.on('pointertap', () => onExplore(s.id));
+    }
+    world.addChild(star);
   }
-  world.addChild(stars, labels);
 
   return world;
 };
 
-export const Board = ({ map }: { map: GalaxyMap }) => {
+export const Board = ({
+  map,
+  decks,
+  onExplore,
+}: {
+  map: GalaxyMap;
+  decks: DeckState;
+  onExplore: (id: string) => void;
+}) => {
   const host = useRef<HTMLDivElement>(null);
+  const [app, setApp] = useState<Application | null>(null);
 
   useEffect(() => {
     let destroyed = false;
     let ready = false;
-    const app = new Application();
+    const pixi = new Application();
     (async () => {
-      await app.init({
+      await pixi.init({
         resizeTo: host.current!,
         background: '#05070d',
         antialias: true,
@@ -83,31 +122,41 @@ export const Board = ({ map }: { map: GalaxyMap }) => {
       });
       ready = true;
       if (destroyed) {
-        app.destroy(true);
+        pixi.destroy(true);
         return;
       }
-      host.current!.appendChild(app.canvas);
-      const world = draw(map);
-      app.stage.addChild(world);
-      const fit = () => {
-        world.scale.set(1);
-        const bounds = world.getLocalBounds();
-        const pad = 16;
-        const scale = Math.min(
-          (app.screen.width - pad * 2) / bounds.width,
-          (app.screen.height - pad * 2) / bounds.height,
-        );
-        world.scale.set(scale);
-        world.position.set(pad - bounds.x * scale, pad - bounds.y * scale);
-      };
-      fit();
-      app.renderer.on('resize', fit);
+      host.current!.appendChild(pixi.canvas);
+      setApp(pixi);
     })();
     return () => {
       destroyed = true;
-      if (ready) app.destroy(true, { children: true });
+      setApp(null);
+      if (ready) pixi.destroy(true, { children: true });
     };
-  }, [map]);
+  }, []);
+
+  useEffect(() => {
+    if (!app) return;
+    const world = draw(map, decks, onExplore);
+    app.stage.addChild(world);
+    const fit = () => {
+      world.scale.set(1);
+      const bounds = world.getLocalBounds();
+      const pad = 16;
+      const scale = Math.min(
+        (app.screen.width - pad * 2) / bounds.width,
+        (app.screen.height - pad * 2) / bounds.height,
+      );
+      world.scale.set(scale);
+      world.position.set(pad - bounds.x * scale, pad - bounds.y * scale);
+    };
+    fit();
+    app.renderer.on('resize', fit);
+    return () => {
+      app.renderer.off('resize', fit);
+      world.destroy({ children: true });
+    };
+  }, [app, map, decks, onExplore]);
 
   return <div className="board" ref={host} />;
 };

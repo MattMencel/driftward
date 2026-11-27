@@ -86,9 +86,26 @@ for each one, a habitability class, a population cap, and possibly the Rich trai
 shuffles the decks at setup. The first time a star is explored, the top card of its class's deck is
 drawn and stays with that star for the rest of the game.
 
-Each class has a different mix of cards: some classes lean toward Prime worlds, others toward Rich
-worlds, and some have many empty systems. Because the decks are finite, players can reason about
-what is left in them. The server holds the decks, so no client can see an undrawn card.
+The decks are authored data, the same every game (`packages/rules/src/cards.ts`). Each holds about
+1.5× the number of stars of its class on a default 4-player map, so some cards go undrawn and
+counting cards helps without making the late game certain.
+
+| Class | Cards | Empty | Character |
+|---|---|---|---|
+| M (red) | 24 | 1 | Plentiful but mediocre: mostly Marginal, Hostile and Barren, 2 Prime, the odd Rich Barren |
+| G (yellow) | 22 | 0 | The best odds of Prime worlds |
+| K (orange) | 12 | 2 | Mostly Marginal, an occasional Prime |
+| A (white) | 12 | 2 | Mixed habitability, a fair chance of Rich |
+| B (blue) | 12 | 2 | Barren and Hostile, often Rich, never Prime: industry stars |
+
+- Cards hold 0–3 planets, mostly 1–2.
+- Population caps by habitability: Prime 50–80, Marginal 20–50, Hostile 10–20, Barren 5–15.
+- About 15% of planets are Rich, and no Prime world is Rich.
+- If a custom spectral mix puts more stars of a class on the map than its deck holds, stars explored
+  after the deck runs out are empty.
+
+Because the decks are finite, players can reason about what is left in them. The server holds the
+decks, so no client can see an undrawn card.
 
 ## Planets
 
