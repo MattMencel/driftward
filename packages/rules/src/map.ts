@@ -35,23 +35,30 @@ export const MIN_HOME_STARS = 4;
 export const MAX_HOME_STAR_SPREAD = 1;
 export const NEBULA_CLEARANCE = 3;
 
-const SPECTRAL_WEIGHTS: readonly [Spectral, number][] = [
-  ['M', 30],
-  ['K', 25],
-  ['G', 20],
-  ['A', 15],
-  ['B', 10],
-];
+export type SpectralMix = Readonly<Record<Spectral, number>>;
 
-const pickSpectral = (rng: Rng): Spectral => {
-  const total = SPECTRAL_WEIGHTS.reduce((sum, [, w]) => sum + w, 0);
-  let roll = rng.int(total);
-  for (const [s, w] of SPECTRAL_WEIGHTS) {
-    if (roll < w) return s;
-    roll -= w;
+export const DEFAULT_SPECTRAL_MIX: SpectralMix = { M: 2, G: 2, K: 1, A: 1, B: 1 };
+
+const SPECTRAL_ORDER: readonly Spectral[] = ['M', 'G', 'K', 'A', 'B'];
+
+export const spectralCounts = (mix: SpectralMix, total: number): Record<Spectral, number> => {
+  const weight = SPECTRAL_ORDER.reduce((sum, s) => sum + mix[s], 0);
+  const exact = SPECTRAL_ORDER.map((s) => (mix[s] / weight) * total);
+  const counts = exact.map(Math.floor);
+  const byRemainder = SPECTRAL_ORDER.map((_, i) => i).sort(
+    (a, b) => exact[b]! - counts[b]! - (exact[a]! - counts[a]!) || a - b,
+  );
+  let left = total - counts.reduce((sum, n) => sum + n, 0);
+  for (const i of byRemainder) {
+    if (left-- <= 0) break;
+    counts[i]!++;
   }
-  return 'M';
+  return Object.fromEntries(SPECTRAL_ORDER.map((s, i) => [s, counts[i]!])) as Record<Spectral, number>;
 };
+
+export interface MapOptions {
+  readonly spectralMix?: SpectralMix;
+}
 
 const entryHexes = (players: PlayerCount, cols: number, rows: number): Hex[] => {
   const tl = fromOffset(0, 0);
@@ -95,8 +102,16 @@ const growNebulae = (rng: Rng, players: PlayerCount, cols: number, rows: number,
   return nebulae;
 };
 
-const placeStars = (rng: Rng, cols: number, rows: number, entries: Hex[]): Star[] => {
+const placeStars = (
+  rng: Rng,
+  cols: number,
+  rows: number,
+  entries: Hex[],
+  mix: SpectralMix,
+): Star[] => {
   const target = Math.round((cols * rows) / HEXES_PER_STAR);
+  const counts = spectralCounts(mix, target);
+  const classes = rng.shuffle(SPECTRAL_ORDER.flatMap((s) => Array<Spectral>(counts[s]).fill(s)));
   const entryKeys = new Set(entries.map(hexKey));
   const stars: Star[] = [];
   const names = new Set<string>();
@@ -107,7 +122,7 @@ const placeStars = (rng: Rng, cols: number, rows: number, entries: Hex[]): Star[
     let name = starName(rng);
     while (names.has(name)) name = starName(rng);
     names.add(name);
-    stars.push({ id: `s${stars.length}`, name, hex: h, spectral: pickSpectral(rng) });
+    stars.push({ id: `s${stars.length}`, name, hex: h, spectral: classes[stars.length]! });
   }
   return stars;
 };
@@ -120,13 +135,18 @@ const isFair = (map: GalaxyMap): boolean => {
   return Math.min(...counts) >= MIN_HOME_STARS && Math.max(...counts) - Math.min(...counts) <= MAX_HOME_STAR_SPREAD;
 };
 
-export const generateMap = (players: PlayerCount, seed: number): GalaxyMap => {
+export const generateMap = (
+  players: PlayerCount,
+  seed: number,
+  options: MapOptions = {},
+): GalaxyMap => {
+  const mix = options.spectralMix ?? DEFAULT_SPECTRAL_MIX;
   const { cols, rows } = MAP_SIZE[players];
   const entries = entryHexes(players, cols, rows);
   for (let attempt = 0; ; attempt++) {
     const rng = createRng(seed + attempt * 0x9e3779b1);
     const nebulae = growNebulae(rng, players, cols, rows, entries);
-    const stars = placeStars(rng, cols, rows, entries);
+    const stars = placeStars(rng, cols, rows, entries, mix);
     const map: GalaxyMap = { seed, cols, rows, stars, nebulae, entries };
     if (isFair(map)) return map;
   }

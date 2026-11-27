@@ -55,8 +55,21 @@ range, map size) is tuned for Standard: crossing the map takes about a third of 
 - Size depends on player count: 24×18 hexes for 2 players, 28×21 for 3, 32×24 for 4.
 - 1 star per 14 hexes, giving 31, 42 and 55 systems. Stars are never adjacent to each other.
 - Stars have procedurally generated names.
-- Every star's spectral class (B, A, G, K or M) is visible from the start. M stars are the most
-  common and B stars the rarest. A star's planets are hidden until it is explored.
+- Every star's spectral class (B, A, G, K or M) is visible from the start. A star's planets are
+  hidden until it is explored.
+- **Spectral mix.** Every map has a fixed mix of classes, scaled to its star count and shuffled
+  onto the stars by the seed, so each class's system deck has a known size. The default mix is
+  2 : 2 : 1 : 1 : 1 for M : G : K : A : B.
+
+  | Map | Stars | M (red) | G (yellow) | K (orange) | A (white) | B (blue) |
+  |---|---|---|---|---|---|---|
+  | 2 players | 31 | 9 | 9 | 5 | 4 | 4 |
+  | 3 players | 42 | 12 | 12 | 6 | 6 | 6 |
+  | 4 players | 55 | 16 | 15 | 8 | 8 | 8 |
+
+  The mix is a game setup option. Mixes that thin out habitable or Rich worlds would make for
+  harder games and richer mixes for easier ones. Difficulty presets wait on playtesting, together
+  with the deck contents that decide what each class yields.
 - **Entry hexes.** Each player's fleet enters from a hex on the map edge: opposite corners for 2
   players, two corners and the middle of the far edge for 3, all four corners for 4. Before a player
   has a colony, their entry hex is their only source of supply range.
