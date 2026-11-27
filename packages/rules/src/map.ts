@@ -70,7 +70,7 @@ const entryHexes = (players: PlayerCount, cols: number, rows: number): Hex[] => 
   return [tl, tr, br, bl];
 };
 
-const inBounds = (h: Hex, cols: number, rows: number): boolean => {
+export const inBounds = (h: Hex, cols: number, rows: number): boolean => {
   const { col, row } = toOffset(h);
   return col >= 0 && col < cols && row >= 0 && row < rows;
 };
@@ -107,24 +107,36 @@ const placeStars = (
   cols: number,
   rows: number,
   entries: Hex[],
+  nebulae: Hex[][],
   mix: SpectralMix,
 ): Star[] => {
   const target = Math.round((cols * rows) / HEXES_PER_STAR);
   const counts = spectralCounts(mix, target);
-  const classes = rng.shuffle(SPECTRAL_ORDER.flatMap((s) => Array<Spectral>(counts[s]).fill(s)));
   const entryKeys = new Set(entries.map(hexKey));
-  const stars: Star[] = [];
-  const names = new Set<string>();
+  const nebulaKeys = new Set(nebulae.flat().map(hexKey));
+  const spots: Hex[] = [];
+  let inNebula = 0;
   for (const h of rng.shuffle(rectangle(cols, rows))) {
-    if (stars.length >= target) break;
+    if (spots.length >= target) break;
     if (entryKeys.has(hexKey(h))) continue;
-    if (stars.some((s) => distance(s.hex, h) < MIN_STAR_SPACING)) continue;
+    if (spots.some((s) => distance(s, h) < MIN_STAR_SPACING)) continue;
+    if (nebulaKeys.has(hexKey(h))) {
+      if (inNebula >= counts.B) continue;
+      inNebula++;
+    }
+    spots.push(h);
+  }
+  const rest = rng.shuffle(
+    SPECTRAL_ORDER.flatMap((s) => Array<Spectral>(s === 'B' ? counts.B - inNebula : counts[s]).fill(s)),
+  );
+  const names = new Set<string>();
+  return spots.map((hex, i) => {
     let name = starName(rng);
     while (names.has(name)) name = starName(rng);
     names.add(name);
-    stars.push({ id: `s${stars.length}`, name, hex: h, spectral: classes[stars.length]! });
-  }
-  return stars;
+    const spectral = nebulaKeys.has(hexKey(hex)) ? 'B' : rest.shift()!;
+    return { id: `s${i}`, name, hex, spectral };
+  });
 };
 
 export const homeStarCounts = (map: GalaxyMap): number[] =>
@@ -146,7 +158,7 @@ export const generateMap = (
   for (let attempt = 0; ; attempt++) {
     const rng = createRng(seed + attempt * 0x9e3779b1);
     const nebulae = growNebulae(rng, players, cols, rows, entries);
-    const stars = placeStars(rng, cols, rows, entries, mix);
+    const stars = placeStars(rng, cols, rows, entries, nebulae, mix);
     const map: GalaxyMap = { seed, cols, rows, stars, nebulae, entries };
     if (isFair(map)) return map;
   }

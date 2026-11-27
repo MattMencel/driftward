@@ -57,6 +57,9 @@ describe.each(PLAYERS)('generateMap for %i players', (players) => {
       for (const e of map.entries) expect(distance(h, e)).toBeGreaterThan(NEBULA_CLEARANCE);
     }
 
+    const nebulaKeys = new Set(nebulaHexes.map(hexKey));
+    for (const s of map.stars) if (nebulaKeys.has(hexKey(s.hex))) expect(s.spectral).toBe('B');
+
     const counts = homeStarCounts(map);
     expect(Math.min(...counts)).toBeGreaterThanOrEqual(MIN_HOME_STARS);
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(MAX_HOME_STAR_SPREAD);
