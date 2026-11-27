@@ -186,21 +186,26 @@ Rules:
 
 ## Research
 
-Three tracks, each with 3 levels. A level-2 technology needs at least one level-1 technology in the
-same track, and a level-3 technology needs a level-2 one.
+Three tracks with 3 levels each. Every level offers two technologies, usually a cheaper modest one
+and a pricier strong one. Buying any technology at one level opens the next level of that track.
 
-| Track | Covers |
-|---|---|
-| Drives | Level 1: speed 3. Level 2: speed 4 and longer supply range. Level 3: speed 5–6 and unlimited supply range. |
-| Arms | Cruisers, Dreadnoughts, Defense Batteries, improved weapons, Planetary Shield |
-| Industry | Barren Settlement, Advanced Industry, higher population caps |
+| Track | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|
+| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 | Fusion Drive: speed 4 · Deep Relays: supply range 16 | Warp Drive: speed 6 · Free Range: unlimited supply range |
+| Arms | Cruiser · Defense Battery | Dreadnought · Heavy Battery | Fire Control: a second shot after a miss · Planetary Shield |
+| Industry | Barren Settlement · Habitat: higher population caps | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap · Terraforming: Hostile worlds grow like Marginal |
 
-- A technology can be paid for across several Production phases. It becomes usable in the phase its
-  last payment is made.
-- Some technologies cost less if the player already owns a related technology.
-- Owning a ship or defense technology grants the ability to build it. Each unit is still bought
-  separately.
-- The detailed technology list and costs are written during implementation.
+Names and effects are placeholders until implementation.
+
+- **Two costs.** A technology has a one-time research cost. A ship or defense technology grants
+  the ability to build that unit, and every unit built afterwards has its own price.
+- **Paying over time.** The research cost can be spread across several Production phases. The
+  technology becomes usable in the phase its last payment is made.
+- **Pooling.** Several colonies can pay toward the same technology.
+- **Discounts.** Some technologies cost less if the player already owns a related one, for example
+  Fusion Drive after Ion Drive.
+- **Cross-track links.** A few technologies need one from another track, for example Dreadnought
+  needs Advanced Industry. There are 2–3 such links in the whole tree.
 
 ## Ships and defenses
 
@@ -211,29 +216,39 @@ same track, and a level-3 technology needs a level-2 one.
 | Frigate | Light warship | Start |
 | Cruiser | Medium warship | Arms 1 |
 | Dreadnought | Heavy warship | Arms 2 |
-| Defense Battery | Colony defense; a colony can have any number | Arms 1 |
-| Planetary Shield | Makes a colony unconquerable | Arms 3 |
+| Defense Battery | Light colony defense, about as strong as a Frigate | Arms 1 |
+| Heavy Battery | Strong colony defense, about as strong as a Cruiser | Arms 2 |
+| Planetary Shield | Makes a colony unconquerable; one per colony | Arms 3 |
 
+- A colony can have any number of batteries. Batteries can't move.
 - Units of the same owner in one hex can be grouped into a fleet and given orders as one.
 - A star hex can hold any number of ships.
+
+**Prices.** Prices rise steeply with size. Transports are very cheap, because population moves one
+unit at a time. Prices are tuned against colony income: an average colony affords about one Frigate
+per Production phase. A unit is paid for by one colony in one phase, and unspent Output is lost, so
+only a large colony can build a Dreadnought. That pushes players to grow a strong capital.
 
 ## Combat
 
 - A battle is fought at every star that holds warships of more than one player.
 - If neither side has a warship, nothing happens.
-- A battle is a series of rounds. In each round, every warship picks an enemy target, then rolls
-  against the warship-vs-target matrix. All hits in a round land at the same time.
+- A battle is a series of rounds. In each round, every warship picks an enemy target and rolls one
+  d6 against the warship-vs-target matrix. All hits in a round land at the same time.
+- **The matrix.** Each class is strong against smaller targets and weak against bigger ones. The
+  largest ships destroy unarmed ships automatically. In the most lopsided matchups the smaller ship
+  has no effect at all. Values are set in playtesting.
 - Between rounds, either side may retreat. A retreating fleet moves to an adjacent hex chosen by its
   opponent.
 - A side whose warships are all gone loses its unarmed ships at that star, unless they retreat.
 - The battle ends when only one side remains or one side retreats.
-- Arms research adds a second shot when a warship misses.
+- Fire Control (Arms 3) gives every warship a second shot at the same target after a miss.
 
 ## Colony attack and conquest
 
 - Colonies are attacked only after every enemy warship in the system is gone or has retreated.
-- Every Defense Battery must be destroyed before a colony can be taken. Batteries fight with the same
-  combat rules, but neither side may retreat. The attacker may break off at the end of any round.
+- Every battery (Defense and Heavy) must be destroyed before a colony can be taken. Batteries fight
+  with the same combat rules, but neither side may retreat. The attacker may break off at the end of any round.
 - A colony with a Planetary Shield can't be attacked.
 - **Siege.** A colony with an enemy warship in its system is besieged. It can't build ships or
   Transports, but it can build defenses, Industry and research.
