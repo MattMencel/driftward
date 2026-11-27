@@ -1,0 +1,242 @@
+# Driftward: Game Design
+
+Driftward is a 2–4 player space colonization game played in the browser. Players explore an unknown
+region of space, carry their people to new worlds, build industry and fleets, and fight for the best
+planets. The rules engine is the referee: it resolves every phase, rolls every die and offers only
+legal orders.
+
+*Driftward* is a working title. All numbers in this document are starting values for playtesting,
+not final balance.
+
+## Goals
+
+- A full game in 60–90 minutes on the Short preset, longer games on the larger presets.
+- Exploration matters: nobody knows what orbits a star until a ship goes there.
+- Moving population is the central logistics problem.
+- Secret, simultaneous orders, with information hidden by the server and not by player honesty.
+- Every rule enforced by the engine, every roll shown in the log.
+
+## Milestones
+
+1. **Hotseat.** The complete rules loop (explore, colonize, grow, research, fight, win) on one
+   device. No server.
+2. **Online.** Server-refereed play on Firebase: lobby, seats, chat, play spread over days,
+   spectating, replay.
+
+## Players and setup
+
+- 2–4 human players. No computer opponents in v1, but the engine exposes legal orders as data so
+  an AI can be added later.
+- Each player starts at their own map edge, at a position the generator balances for fairness.
+- Starting forces: 2 Scouts, 2 Frigates, and Transports carrying 30 population.
+- An opening budget of Output to spend before turn 1 on extra ships or a first technology.
+
+## Game length
+
+The game runs for a fixed number of turns. Every 4th turn ends with a Production phase.
+
+| Preset | Turns | Production phases | Rough hotseat time |
+|---|---|---|---|
+| Short | 24 | 6 | 60–90 min |
+| Standard (default) | 36 | 9 | 2–2.5 h |
+| Long | 48 | 12 | 3+ h |
+
+Setup also accepts a custom turn count, which must be a multiple of 4.
+
+## Map
+
+- A procedurally generated hex map built from a game seed, so any game can be replayed exactly.
+- Size depends on player count: about 24×18 hexes for 2 players up to 32×24 for 4.
+- About 1 star per 10 hexes, giving 45–60 systems on a Standard 4-player map.
+- Every star's spectral class is visible from the start. Its planets are hidden until explored.
+- 5–7 **nebulae**. A ship can enter a nebula only from an adjacent hex, moves 1 hex per turn inside
+  it, and leaves at full speed.
+
+## System decks
+
+Each spectral class has its own deck of system cards. A card lists the planets orbiting a star:
+for each one, a habitability class, a population cap, and possibly the Rich trait. The game seed
+shuffles the decks at setup. The first time a star is explored, the top card of its class's deck is
+drawn and stays with that star for the rest of the game.
+
+Each class has a different mix of cards: some classes lean toward Prime worlds, others toward Rich
+worlds, and some have many empty systems. Because the decks are finite, players can reason about
+what is left in them. The server holds the decks, so no client can see an undrawn card.
+
+## Planets
+
+| Class | Growth per Production phase | Notes |
+|---|---|---|
+| Prime | +1 per 4 population | Worth 3 VP |
+| Marginal | +1 per 8 population | Worth 1 VP |
+| Hostile | none | No VP; can be settled |
+| Barren | none | No VP; needs the Barren Settlement tech to settle |
+
+- Each planet has a population cap. Population above the cap at the end of a Production phase is lost.
+- A **Rich** planet doubles the Output of its colony.
+- One colony per planet, owned by one player.
+
+## Turn sequence
+
+1. **Orders.** Every player gives orders in secret. A player can revise their orders freely until
+   they press End Turn. Once all players have submitted, there is no undo.
+2. **Movement.** All fleets move at the same time.
+3. **Exploration.** Exploration hazards are resolved first, then system cards are drawn for newly
+   explored stars.
+4. **Combat.** Battles are fought at every star with hostile warships.
+5. **Colony attacks.** Fleets attack enemy colonies in systems they now hold.
+6. **Unloading.** Transports unload population onto planets.
+7. **Production.** Every 4th turn only: see Production.
+
+In hotseat, a "Pass to Player N" screen hides everything between players. Each player sees only
+their own fog of war while giving orders, and the turn's results play back for everyone after
+resolution.
+
+## Movement
+
+- Ships move freely across the hex grid, with no fixed lanes. An order is a destination and a path.
+- Starting speed is 2 hexes per turn. Drives research raises it.
+- **Interaction happens only at stars.** Fleets in deep space ignore each other. A fleet that enters
+  a star hex holding enemy ships ends its move there.
+- **Supply range.** Warships and Transports must stay within 8 hexes of a friendly colony. Scouts
+  have no limit. Drives research extends the range and then removes it. The engine tracks range and
+  draws it as an overlay. There are no range markers on the map.
+
+## Exploration
+
+- A star becomes explored for a player when one of their ships ends its move there.
+- **Hazard.** Unarmed ships (Scouts, Transports) exploring a star for the first time without a
+  warship in the hex each risk loss: a 1 in 8 chance, rolled and logged per ship.
+- Exploring reveals the star's planets and any enemy ships or colonies there. A colony's defenses
+  are hidden, apart from a Planetary Shield.
+- A second player exploring an already-drawn star sees the same card.
+
+## Population and Transports
+
+- Population is counted in whole units.
+- A Transport carries 1 unit of population. It is built at a colony during Production and loaded
+  there.
+- Transports found new colonies, top up existing ones, or move people between planets, including
+  planets in the same system.
+- A Transport destroyed in space kills its passengers.
+- A Transport can unload only onto a planet in the hex it occupies, and is removed once it unloads.
+- Transports never have to unload and can stay in space as long as their owner wants.
+
+## Production
+
+On a Production phase every colony, one at a time:
+
+1. Grows its population.
+2. Earns Output: 1 per unit of population plus 1 per Industry installation, doubled on a Rich planet.
+3. Builds Transports for emigration.
+4. Spends its Output on ships, Industry, defenses and research.
+
+Rules:
+
+- A colony can't have more Industry than it has population until the Advanced Industry tech lifts
+  the cap.
+- A colony can't borrow Output from another colony to build an item. Several colonies can pay toward
+  the same technology.
+- Unspent Output is lost.
+- New ships appear in the system of the colony that built them.
+
+## Research
+
+Three tracks, each with 3 levels. A level-2 technology needs at least one level-1 technology in the
+same track, and a level-3 technology needs a level-2 one.
+
+| Track | Covers |
+|---|---|
+| Drives | Ship speed, supply range, and finally unlimited range |
+| Arms | Cruisers, Dreadnoughts, Defense Batteries, improved weapons, Planetary Shield |
+| Industry | Barren Settlement, Advanced Industry, higher population caps |
+
+- A technology can be paid for across several Production phases. It becomes usable in the phase its
+  last payment is made.
+- Some technologies cost less if the player already owns a related technology.
+- Owning a ship or defense technology grants the ability to build it. Each unit is still bought
+  separately.
+- The detailed technology list and costs are written during implementation.
+
+## Ships and defenses
+
+| Unit | Role | Unlock |
+|---|---|---|
+| Scout | Fast, unarmed, long scanner range, no supply limit | Start |
+| Transport | Carries 1 unit of population, unarmed | Start |
+| Frigate | Light warship | Start |
+| Cruiser | Medium warship | Arms 1 |
+| Dreadnought | Heavy warship | Arms 2 |
+| Defense Battery | Colony defense; a colony can have any number | Arms 1 |
+| Planetary Shield | Makes a colony unconquerable | Arms 3 |
+
+- Units of the same owner in one hex can be grouped into a fleet and given orders as one.
+- A star hex can hold any number of ships.
+
+## Combat
+
+- A battle is fought at every star that holds warships of more than one player.
+- If neither side has a warship, nothing happens.
+- A battle is a series of rounds. In each round, every warship picks an enemy target, then rolls
+  against the warship-vs-target matrix. All hits in a round land at the same time.
+- Between rounds, either side may retreat. A retreating fleet moves to an adjacent hex chosen by its
+  opponent.
+- A side whose warships are all gone loses its unarmed ships at that star, unless they retreat.
+- The battle ends when only one side remains or one side retreats.
+- Arms research adds a second shot when a warship misses.
+
+## Colony attack and conquest
+
+- Colonies are attacked only after every enemy warship in the system is gone or has retreated.
+- Every Defense Battery must be destroyed before a colony can be taken. Batteries fight with the same
+  combat rules, but neither side may retreat. The attacker may break off at the end of any round.
+- A colony with a Planetary Shield can't be attacked.
+- **Siege.** A colony with an enemy warship in its system is besieged. It can't build ships or
+  Transports, but it can build defenses, Industry and research.
+- **Conquest.** A conquered colony produces Output for its conqueror from the next Production phase
+  on. Its population doesn't grow and can't be moved to other planets.
+- A conquered colony returns to its original owner as soon as no enemy warship remains in its system.
+- The defender may destroy a colony's own Industry at the end of any round in which it is attacked.
+
+## Victory
+
+At the end of the final turn, each player scores:
+
+- 3 VP for every Prime world they control
+- 1 VP for every Marginal world they control
+
+Hostile and Barren worlds feed the economy but score nothing. The highest score wins. A player who
+eliminates every rival wins immediately.
+
+A player controls a planet if they have a colony on it, have conquered a colony on it, or hold an
+unoccupied planet with a warship in its system.
+
+## Architecture
+
+The repo copies patterns and selected code from Open ASL. It doesn't share packages with it.
+
+- TypeScript in strict mode, in a pnpm monorepo.
+- `packages/rules`: a pure, deterministic rules engine. State plus orders plus seed produces the
+  next state and a log. No I/O.
+- `apps/web`: React 19 for the interface and PixiJS 8 for the hex map.
+- Vitest for tests.
+- Firebase, with the server running the engine, arrives in milestone 2.
+- Licence: AGPL-3.0 with the Commons Clause.
+
+## Art
+
+- A procedural starfield and nebulae.
+- Flat SVG icons for ships and installations, with one colour per player.
+- System cards rendered from card data.
+- No hand-painted art in v1.
+
+## Deferred
+
+Ideas set aside for later:
+
+- An **emigration bonus**: extra population gained when a colony sends Transports away.
+- **Destroying population** at an enemy colony with warships.
+- **Fixed-destination orders**: ships committed to a star until they arrive, with an unlimited-range
+  tech to lift the rule.
+- Computer opponents.
+- Formal diplomacy and trade.
