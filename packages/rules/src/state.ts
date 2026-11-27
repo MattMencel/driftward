@@ -15,6 +15,8 @@ export interface Fleet {
   readonly owner: number;
   readonly hex: Hex;
   readonly ships: readonly Ship[];
+  readonly destination: string | null;
+  readonly route: readonly Hex[];
 }
 
 export interface PlanetRef {
@@ -104,6 +106,8 @@ export const createGame = (options: GameOptions): GameState => {
     id: id('f'),
     owner: p.id,
     hex: p.entry,
+    destination: null,
+    route: [],
     ships: (Object.keys(STARTING_FLEET) as ShipType[]).flatMap((type) =>
       Array.from({ length: STARTING_FLEET[type] }, () => ({ id: id('s'), type, loaded: type === 'transport' })),
     ),

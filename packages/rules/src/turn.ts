@@ -1,7 +1,8 @@
 import { revealSystem, systemPlanets } from './decks';
 import { growth, projectColony } from './economy';
 import { hexKey, type Hex } from './hex';
-import { nebulaKeys, validateOrders, type BuildOrder, type MoveOrder, type Order, type UnloadOrder } from './orders';
+import { routeFor, speedOf, validateOrders, type BuildOrder, type Order, type UnloadOrder } from './orders';
+import { nebulaSet, stepsThisTurn } from './routes';
 import { createRng, type Rng } from './rng';
 import {
   HAZARD_SIDES,
@@ -20,7 +21,7 @@ import {
 import { starAt, starById, viewFor } from './view';
 
 export type GameEvent =
-  | { readonly type: 'moved'; readonly fleet: string; readonly owner: number; readonly from: Hex; readonly to: Hex; readonly stoppedEarly: boolean }
+  | { readonly type: 'moved'; readonly fleet: string; readonly owner: number; readonly from: Hex; readonly to: Hex; readonly stoppedEarly: boolean; readonly arrived: boolean }
   | { readonly type: 'lost'; readonly owner: number; readonly star: string; readonly ship: ShipType }
   | { readonly type: 'explored'; readonly owner: number; readonly star: string }
   | { readonly type: 'unloaded'; readonly owner: number; readonly colony: string; readonly count: number; readonly founded: boolean }
@@ -63,55 +64,49 @@ const applyMerges = (w: Working, orders: OrdersByPlayer) => {
   }
 };
 
-const applySplits = (w: Working, moves: { order: MoveOrder }[]): Map<string, readonly Hex[]> => {
-  const paths = new Map<string, readonly Hex[]>();
-  for (const { order } of moves) {
+const assignRoutes = (w: Working, state: GameState, orders: OrdersByPlayer) => {
+  for (const { order } of ordersOf(orders, 'hold')) {
+    w.fleets = w.fleets.map((f) => (f.id === order.fleet ? { ...f, destination: null, route: [] } : f));
+  }
+  for (const { player, order } of ordersOf(orders, 'move')) {
+    const source = w.fleets.find((f) => f.id === order.fleet)!;
+    const route = routeFor(viewFor(state, player), source, order)!;
     if (!order.ships) {
-      paths.set(order.fleet, order.path);
+      w.fleets = w.fleets.map((f) => (f.id === source.id ? { ...f, destination: order.destination, route } : f));
       continue;
     }
-    const source = w.fleets.find((f) => f.id === order.fleet)!;
     const leaving = source.ships.filter((s) => order.ships!.includes(s.id));
-    const split: Fleet = { id: id(w, 'f'), owner: source.owner, hex: source.hex, ships: leaving };
     w.fleets = w.fleets.map((f) => (f.id === source.id ? { ...f, ships: f.ships.filter((s) => !leaving.includes(s)) } : f));
-    w.fleets.push(split);
-    paths.set(split.id, order.path);
+    w.fleets.push({ id: id(w, 'f'), owner: source.owner, hex: source.hex, ships: leaving, destination: order.destination, route });
   }
-  return paths;
 };
 
-const moveFleets = (w: Working, state: GameState, paths: Map<string, readonly Hex[]>) => {
-  const nebula = nebulaKeys(state);
+const moveFleets = (w: Working, state: GameState) => {
+  const nebula = nebulaSet(state.map);
   const start = new Map(w.fleets.map((f) => [f.id, f.hex]));
+  const allowance = new Map(w.fleets.map((f) => [f.id, stepsThisTurn(f.route, speedOf({ player: f.owner }), nebula)]));
   const stopped = new Set<string>();
-  const longest = Math.max(0, ...[...paths.values()].map((p) => p.length));
+  const longest = Math.max(0, ...allowance.values());
   for (let step = 0; step < longest; step++) {
     const movedNow: string[] = [];
     w.fleets = w.fleets.map((f) => {
-      const next = paths.get(f.id)?.[step];
-      if (!next || stopped.has(f.id)) return f;
+      if (stopped.has(f.id) || allowance.get(f.id)! <= step || f.route.length === 0) return f;
       movedNow.push(f.id);
-      return { ...f, hex: next };
+      return { ...f, hex: f.route[0]!, route: f.route.slice(1) };
     });
     for (const fid of movedNow) {
       const fleet = w.fleets.find((f) => f.id === fid)!;
-      const atStar = starAt(state.map, fleet.hex);
       const enemyHere = w.fleets.some((o) => o.owner !== fleet.owner && hexKey(o.hex) === hexKey(fleet.hex));
-      if ((atStar && enemyHere) || nebula.has(hexKey(fleet.hex))) stopped.add(fid);
+      if (starAt(state.map, fleet.hex) && enemyHere) stopped.add(fid);
     }
   }
-  for (const [fid, path] of paths) {
-    const fleet = w.fleets.find((f) => f.id === fid)!;
-    const to = fleet.hex;
-    w.events.push({
-      type: 'moved',
-      fleet: fid,
-      owner: fleet.owner,
-      from: start.get(fid)!,
-      to,
-      stoppedEarly: hexKey(to) !== hexKey(path[path.length - 1]!),
-    });
-  }
+  w.fleets = w.fleets.map((f) => {
+    const from = start.get(f.id);
+    if (!from || hexKey(from) === hexKey(f.hex)) return f;
+    const arrived = f.route.length === 0;
+    w.events.push({ type: 'moved', fleet: f.id, owner: f.owner, from, to: f.hex, stoppedEarly: stopped.has(f.id), arrived });
+    return arrived ? { ...f, destination: null } : f;
+  });
 };
 
 const explore = (w: Working, state: GameState) => {
@@ -201,7 +196,7 @@ const produce = (w: Working, state: GameState, builds: { order: BuildOrder }[]) 
       for (let i = 0; i < (items[type] ?? 0); i++) ships.push({ id: id(w, 's'), type, loaded: type === 'transport' });
     }
     if (ships.length > 0) {
-      w.fleets.push({ id: id(w, 'f'), owner: colony.owner, hex: starById(state.map, colony.star).hex, ships });
+      w.fleets.push({ id: id(w, 'f'), owner: colony.owner, hex: starById(state.map, colony.star).hex, ships, destination: null, route: [] });
     }
     const population = Math.min(grown - (items.transport ?? 0), planet.cap);
     w.events.push({ type: 'produced', owner: colony.owner, colony: colony.id, growth: growth(colony.population, planet), output, built: items });
@@ -248,7 +243,8 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
   };
 
   applyMerges(w, orders);
-  moveFleets(w, state, applySplits(w, ordersOf(orders, 'move')));
+  assignRoutes(w, state, orders);
+  moveFleets(w, state);
   explore(w, state);
   unload(w, state, ordersOf(orders, 'unload'));
   if (isProductionTurn(state.turn, state.lastTurn)) produce(w, state, ordersOf(orders, 'build'));

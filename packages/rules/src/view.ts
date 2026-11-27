@@ -67,7 +67,9 @@ export const viewFor = (state: GameState, player: number): GameView => {
     lastTurn: state.lastTurn,
     map: state.map,
     players: state.players.map(({ id, name, entry, eliminated }) => ({ id, name, entry, eliminated })),
-    fleets: state.fleets.filter((f) => f.owner === player || seen(f.hex)),
+    fleets: state.fleets
+      .filter((f) => f.owner === player || seen(f.hex))
+      .map((f) => (f.owner === player ? f : { ...f, destination: null, route: [] })),
     colonies: state.colonies.filter(
       (c) => c.owner === player || seen(starById(state.map, c.star).hex),
     ),

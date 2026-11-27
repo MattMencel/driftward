@@ -139,13 +139,24 @@ resolution.
 
 ## Movement
 
-- Ships move freely across the hex grid, with no fixed lanes. An order is a destination and a path.
-- Starting speed is 2 hexes per turn. Drives research raises it to 3, then 4, then 5–6.
+- Ships move freely across the hex grid, with no fixed lanes.
+- Starting speed is 2 hexes per turn. Drives research raises it to 3, then 4, then 6.
+- **Fixed destinations.** A fleet leaving a star or its entry hex must name a destination star,
+  and may add waypoint stars. The engine plots the route that takes the fewest turns, counting
+  nebula slowdowns, and moves the fleet along it each turn without further orders.
+- A fleet in deep space takes no orders: no new destination, no split, no merge, no unload. A fleet
+  that ends a turn in a star hex, including one it passes through or is stopped at, can be given a
+  new destination or told to hold there. Without new orders it carries on toward its destination.
+- A fleet can't name the star it is leaving as its destination.
+- Every ship is bound by fixed destinations, Scouts included. The Subspace Comms technology lifts
+  the rule.
+- Destinations are secret. Opponents see a fleet move but not where it is going.
 - **Interaction happens only at stars.** Fleets in deep space ignore each other. A fleet that enters
   a star hex holding enemy ships ends its move there.
 - **Supply range.** Warships and Transports must stay within 8 hexes of a friendly colony. Scouts
-  have no limit. Drives research extends the range and then removes it. The engine tracks range and
-  draws it as an overlay. There are no range markers on the map.
+  have no limit. Drives research extends the range and then removes it. The whole route is checked
+  when the order is given. If supply shrinks later, the fleet still flies on to its destination.
+  The engine tracks range and draws it as an overlay. There are no range markers on the map.
 
 ## Exploration
 
@@ -198,7 +209,7 @@ and a pricier strong one. Buying any technology at one level opens the next leve
 
 | Track | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
-| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 | Fusion Drive: speed 4 · Deep Relays: supply range 16 | Warp Drive: speed 6 · Free Range: unlimited supply range |
+| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3 | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
 | Arms | Cruiser · Defense Battery | Dreadnought · Heavy Battery | Fire Control: a second shot after a miss · Planetary Shield |
 | Industry | Barren Settlement · Habitat: higher population caps | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap · Terraforming: Hostile worlds grow like Marginal |
 
@@ -302,7 +313,5 @@ Ideas set aside for later:
 
 - An **emigration bonus**: extra population gained when a colony sends Transports away.
 - **Destroying population** at an enemy colony with warships.
-- **Fixed-destination orders**: ships committed to a star until they arrive, with an unlimited-range
-  tech to lift the rule.
 - Computer opponents.
 - Formal diplomacy and trade.

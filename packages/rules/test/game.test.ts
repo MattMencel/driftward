@@ -39,28 +39,36 @@ describe('setup', () => {
 });
 
 describe('order validation', () => {
-  it('rejects paths that are too long, broken or off the map', () => {
-    const state = game();
-    const view = viewFor(state, 0);
+  it('rejects unknown destinations and the star a fleet is leaving', () => {
+    let state = game();
     const fleet = fleetOf(state, 0);
-    const a = neighbors(fleet.hex)[0]!;
-    const far = { q: fleet.hex.q + 5, r: fleet.hex.r };
-    const errors = (path: Order) => validateOrders(view, [path]);
-    expect(errors({ type: 'move', fleet: fleet.id, path: [a, neighbors(a)[0]!, neighbors(neighbors(a)[0]!)[0]!] })).not.toEqual([]);
-    expect(errors({ type: 'move', fleet: fleet.id, path: [far] })).not.toEqual([]);
-    expect(errors({ type: 'move', fleet: fleet.id, path: [{ q: -5, r: -5 }] })).not.toEqual([]);
+    const star = nearStar(state, 0);
+    state = withFleet(state, fleet.id, { hex: star.hex });
+    const view = viewFor(state, 0);
+    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: 'nowhere' }])).not.toEqual([]);
+    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: star.id }]).join()).toMatch(/leaving/);
   });
 
   it('keeps warships and transports inside supply range, but not scouts', () => {
-    let state = game();
+    const state = game();
     const fleet = fleetOf(state, 0);
     const scouts = fleet.ships.filter((s) => s.type === 'scout').map((s) => s.id);
-    const far = state.map.stars.find((s) => distance(s.hex, fleet.hex) >= 10)!;
-    state = withFleet(state, fleet.id, { hex: far.hex });
-    const step = offStarNeighbour(state, far.hex);
+    const far = state.map.stars.find((s) => distance(s.hex, fleet.hex) >= 12)!;
     const view = viewFor(state, 0);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, path: [step] }]).join()).toMatch(/supply/);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, path: [step], ships: scouts }])).toEqual([]);
+    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id }]).join()).toMatch(/supply/);
+    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id, ships: scouts }])).toEqual([]);
+  });
+
+  it('gives no orders to a fleet in deep space', () => {
+    let state = game();
+    const fleet = fleetOf(state, 0);
+    const star = nearStar(state, 0);
+    const space = offStarNeighbour(state, star.hex);
+    state = withFleet(state, fleet.id, { hex: space, destination: star.id, route: [star.hex] });
+    const other = state.map.stars.find((s) => s.id !== star.id && distance(s.hex, space) <= 4)!;
+    expect(validateOrders(viewFor(state, 0), [{ type: 'move', fleet: fleet.id, destination: other.id }]).join()).toMatch(
+      /deep space/,
+    );
   });
 
   it('only allows building on Production turns', () => {
@@ -72,17 +80,19 @@ describe('order validation', () => {
 });
 
 describe('movement and exploration', () => {
-  it('moves a fleet along its path', () => {
-    const state = game();
+  it('flies to its destination over several turns without new orders', () => {
+    let state = game();
     const fleet = fleetOf(state, 0);
-    const step = offStarNeighbour(state, fleet.hex);
-    const { state: next, events } = pass(state, { 0: [{ type: 'move', fleet: fleet.id, path: [step] }] });
-    expect(fleetOf(next, 0).hex).toEqual(step);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'moved', fleet: fleet.id, to: step }));
-    expect(next.turn).toBe(2);
+    const star = nearStar(state, 0, 4);
+    state = pass(state, { 0: [{ type: 'move', fleet: fleet.id, destination: star.id }] }).state;
+    expect(fleetOf(state, 0).destination).toBe(star.id);
+    for (let i = 0; i < 6 && fleetOf(state, 0).destination; i++) state = pass(state).state;
+    expect(fleetOf(state, 0).hex).toEqual(star.hex);
+    expect(fleetOf(state, 0).destination).toBeNull();
+    expect(state.players[0]!.explored).toContain(star.id);
   });
 
-  it('stops a fleet that enters a star held by an enemy', () => {
+  it('stops a fleet that enters a star held by an enemy, and lets it hold there', () => {
     let state = game();
     const mine = fleetOf(state, 0);
     const nebula = new Set(state.map.nebulae.flat().map((h) => `${h.q},${h.r}`));
@@ -92,19 +102,33 @@ describe('movement and exploration', () => {
     )!;
     const before = offStarNeighbour(state, star.hex);
     const beyond = neighbors(star.hex).find((n) => distance(n, before) === 2 && clear(n))!;
-    state = withFleet(state, mine.id, { hex: before });
+    state = withFleet(state, mine.id, { hex: before, destination: 'elsewhere', route: [star.hex, beyond] });
     state = withFleet(state, fleetOf(state, 1).id, { hex: star.hex });
-    const { state: next, events } = pass(state, { 0: [{ type: 'move', fleet: mine.id, path: [star.hex, beyond] }] });
+    const { state: next, events } = pass(state);
     expect(fleetOf(next, 0).hex).toEqual(star.hex);
+    expect(fleetOf(next, 0).route).toEqual([beyond]);
     expect(events).toContainEqual(expect.objectContaining({ type: 'moved', stoppedEarly: true }));
+    const held = pass(next, { 0: [{ type: 'hold', fleet: mine.id }] }).state;
+    expect(fleetOf(held, 0).hex).toEqual(star.hex);
+    expect(fleetOf(held, 0).route).toEqual([]);
+  });
+
+  it('hides a fleet destination from other players', () => {
+    let state = game();
+    const fleet = fleetOf(state, 0);
+    state = pass(state, { 0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0, 4).id }] }).state;
+    state = withFleet(state, fleetOf(state, 1).id, { hex: fleetOf(state, 0).hex });
+    const enemyView = viewFor(state, 1).fleets.find((f) => f.owner === 0)!;
+    expect(enemyView.destination).toBeNull();
+    expect(enemyView.route).toEqual([]);
   });
 
   it('explores a star when a fleet ends there, never losing escorted ships', () => {
     let state = game();
     const fleet = fleetOf(state, 0);
     const star = nearStar(state, 0);
-    state = withFleet(state, fleet.id, { hex: offStarNeighbour(state, star.hex) });
-    const { state: next, events } = pass(state, { 0: [{ type: 'move', fleet: fleet.id, path: [star.hex] }] });
+    state = withFleet(state, fleet.id, { hex: offStarNeighbour(state, star.hex), route: [star.hex], destination: star.id });
+    const { state: next, events } = pass(state);
     expect(next.players[0]!.explored).toContain(star.id);
     expect(viewFor(next, 0).systems[star.id]).toBeDefined();
     expect(viewFor(next, 1).systems[star.id]).toBeUndefined();
@@ -119,8 +143,13 @@ describe('movement and exploration', () => {
       const fleet = fleetOf(state, 0);
       const star = nearStar(state, 0);
       const unarmed = fleet.ships.filter((s) => s.type !== 'frigate');
-      state = withFleet(state, fleet.id, { hex: offStarNeighbour(state, star.hex), ships: unarmed });
-      const { events } = pass(state, { 0: [{ type: 'move', fleet: fleet.id, path: [star.hex] }] });
+      state = withFleet(state, fleet.id, {
+        hex: offStarNeighbour(state, star.hex),
+        ships: unarmed,
+        route: [star.hex],
+        destination: star.id,
+      });
+      const { events } = pass(state);
       sent += unarmed.length;
       lost += events.filter((e) => e.type === 'lost').length;
     }
@@ -195,7 +224,7 @@ describe('game flow', () => {
   it('resolves the same orders the same way every time', () => {
     const state = game(77);
     const fleet = fleetOf(state, 0);
-    const orders = { 0: [{ type: 'move', fleet: fleet.id, path: [offStarNeighbour(state, fleet.hex)] } as Order] };
+    const orders = { 0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0).id } as Order] };
     expect(pass(state, orders)).toEqual(pass(state, orders));
   });
 

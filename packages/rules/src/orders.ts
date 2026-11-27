@@ -1,6 +1,6 @@
 import { projectColony } from './economy';
-import { distance, hexKey, type Hex } from './hex';
-import { inBounds } from './map';
+import { distance, type Hex } from './hex';
+import { nebulaSet, planRoute, stepsThisTurn } from './routes';
 import {
   BASE_SPEED,
   PRICES,
@@ -10,13 +10,19 @@ import {
   type Fleet,
   type PlanetRef,
 } from './state';
-import { starById, type GameView } from './view';
+import { starAt, starById, type GameView } from './view';
 
 export interface MoveOrder {
   readonly type: 'move';
   readonly fleet: string;
-  readonly path: readonly Hex[];
+  readonly destination: string;
+  readonly via?: readonly string[];
   readonly ships?: readonly string[];
+}
+
+export interface HoldOrder {
+  readonly type: 'hold';
+  readonly fleet: string;
 }
 
 export interface MergeOrder {
@@ -37,12 +43,9 @@ export interface BuildOrder {
   readonly items: Partial<Record<BuildItem, number>>;
 }
 
-export type Order = MoveOrder | MergeOrder | UnloadOrder | BuildOrder;
+export type Order = MoveOrder | HoldOrder | MergeOrder | UnloadOrder | BuildOrder;
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
-
-export const nebulaKeys = (view: Pick<GameView, 'map'>): Set<string> =>
-  new Set(view.map.nebulae.flat().map(hexKey));
 
 export const supplySources = (view: GameView): Hex[] => {
   const colonies = view.colonies.filter((c) => c.owner === view.player);
@@ -53,32 +56,41 @@ export const supplySources = (view: GameView): Hex[] => {
 export const inSupply = (view: GameView, hex: Hex): boolean =>
   supplySources(view).some((s) => distance(s, hex) <= SUPPLY_RANGE);
 
-export const speedOf = (_view: GameView): number => BASE_SPEED;
+export const speedOf = (_view: Pick<GameView, 'player'>): number => BASE_SPEED;
+
+export const canTakeOrders = (view: GameView, fleet: Fleet): boolean =>
+  sameHex(fleet.hex, view.players[fleet.owner]!.entry) || starAt(view.map, fleet.hex) !== undefined;
+
+export const movingShips = (fleet: Fleet, order: MoveOrder) =>
+  order.ships ? fleet.ships.filter((s) => order.ships!.includes(s.id)) : fleet.ships;
+
+export const routeFor = (view: GameView, fleet: Fleet, order: MoveOrder): Hex[] | null => {
+  const stops = [...(order.via ?? []), order.destination].map((id) => view.map.stars.find((s) => s.id === id)?.hex);
+  if (stops.some((h) => !h)) return null;
+  const supplied = movingShips(fleet, order).some((s) => s.type !== 'scout');
+  return planRoute(view.map, fleet.hex, stops as Hex[], {
+    speed: speedOf(view),
+    ...(supplied ? { allowed: (h: Hex) => inSupply(view, h) } : {}),
+  });
+};
 
 const validateMove = (view: GameView, fleet: Fleet, order: MoveOrder): string[] => {
   const errors: string[] = [];
-  const { path } = order;
-  const nebula = nebulaKeys(view);
-  if (path.length === 0) errors.push(`${fleet.id}: the path is empty`);
-  if (path.length > speedOf(view)) errors.push(`${fleet.id}: the path is longer than speed ${speedOf(view)}`);
-  let from = fleet.hex;
-  path.forEach((hex, i) => {
-    if (distance(from, hex) !== 1) errors.push(`${fleet.id}: step ${i + 1} is not adjacent`);
-    if (!inBounds(hex, view.map.cols, view.map.rows)) errors.push(`${fleet.id}: step ${i + 1} is off the map`);
-    if (nebula.has(hexKey(hex)) && (i !== 0 || path.length !== 1)) {
-      errors.push(`${fleet.id}: a nebula can only be entered as the first step, and entering it ends the move`);
-    }
-    from = hex;
-  });
-  const moving = order.ships ? fleet.ships.filter((s) => order.ships!.includes(s.id)) : fleet.ships;
+  const target = view.map.stars.find((s) => s.id === order.destination);
+  if (!target) return [`${fleet.id}: unknown destination ${order.destination}`];
+  if (sameHex(target.hex, fleet.hex)) errors.push(`${fleet.id}: the destination is the star it is leaving`);
+  for (const id of order.via ?? []) {
+    if (!view.map.stars.some((s) => s.id === id)) errors.push(`${fleet.id}: unknown waypoint ${id}`);
+  }
+  const moving = movingShips(fleet, order);
   if (order.ships) {
     if (moving.length !== order.ships.length) errors.push(`${fleet.id}: some ships are not in this fleet`);
     if (moving.length === 0 || moving.length === fleet.ships.length) {
       errors.push(`${fleet.id}: a split must move some but not all of the fleet`);
     }
   }
-  if (moving.some((s) => s.type !== 'scout') && path.some((h) => !inSupply(view, h))) {
-    errors.push(`${fleet.id}: the path leaves supply range`);
+  if (errors.length === 0 && !routeFor(view, fleet, order)) {
+    errors.push(`${fleet.id}: no route within supply range reaches the destination`);
   }
   return errors;
 };
@@ -89,6 +101,19 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
   const moves = new Map<string, MoveOrder>();
   const merged = new Set<string>();
   const built = new Set<string>();
+
+  for (const order of orders) {
+    const ids = order.type === 'merge' ? order.fleets : 'fleet' in order ? [order.fleet] : [];
+    for (const fid of ids) {
+      const fleet = own.get(fid);
+      if (fleet && !canTakeOrders(view, fleet)) errors.push(`${fid}: a fleet in deep space can't take orders`);
+    }
+    if (order.type === 'hold') {
+      const fleet = own.get(order.fleet);
+      if (!fleet) errors.push(`hold: ${order.fleet} is not your fleet`);
+      else if (fleet.route.length === 0) errors.push(`hold: ${fleet.id} is not travelling`);
+    }
+  }
 
   for (const order of orders) {
     if (order.type === 'merge') {
@@ -122,6 +147,7 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         continue;
       }
       if (moves.has(fleet.id)) errors.push(`move: ${fleet.id} has more than one move order`);
+      if (orders.some((o) => o.type === 'hold' && o.fleet === fleet.id)) errors.push(`move: ${fleet.id} is also told to hold`);
       if (absorbed.has(fleet.id)) errors.push(`move: ${fleet.id} is merged into another fleet`);
       moves.set(fleet.id, order);
       errors.push(...validateMove(view, fleet, order));
@@ -151,9 +177,12 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       if (planet.habitability === 'barren') errors.push(`unload: barren worlds need Barren Settlement`);
       const holder = view.colonies.find((c) => c.star === order.target.star && c.planet === order.target.planet);
       if (holder && holder.owner !== view.player) errors.push(`unload: an enemy colony holds that planet`);
-      const end = move ? move.path[move.path.length - 1]! : fleet.hex;
+      const held = orders.some((o) => o.type === 'hold' && o.fleet === fleet.id);
+      const route = move ? routeFor(view, fleet, move) : held ? [] : fleet.route;
+      const steps = route ? stepsThisTurn(route, speedOf(view), nebulaSet(view.map)) : 0;
+      const end = route && steps > 0 ? route[steps - 1]! : fleet.hex;
       if (!sameHex(end, starById(view.map, order.target.star).hex)) {
-        errors.push(`unload: ${fleet.id} does not end its move at that star`);
+        errors.push(`unload: ${fleet.id} does not end this turn at that star`);
       }
     }
   }
