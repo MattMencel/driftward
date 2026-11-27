@@ -2,6 +2,7 @@ export interface Rng {
   next(): number;
   int(max: number): number;
   shuffle<T>(items: readonly T[]): T[];
+  state(): number;
 }
 
 export const createRng = (seed: number): Rng => {
@@ -22,5 +23,5 @@ export const createRng = (seed: number): Rng => {
     }
     return out;
   };
-  return { next, int, shuffle };
+  return { next, int, shuffle, state: () => state };
 };

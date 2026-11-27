@@ -76,8 +76,9 @@ range, map size) is tuned for Standard: crossing the map takes about a third of 
 - **Fair starts.** Each entry hex must have at least 4 stars within 8 hexes, and the counts for all
   players may differ by at most 1. The generator rerolls the map from the seed until this holds.
 - 3 + player count **nebulae** (5–7), each 5–10 hexes, kept more than 3 hexes from every entry
-  hex. A ship can enter a nebula only from an adjacent hex, moves 1 hex per turn inside
-  it, and leaves at full speed.
+  hex. Entering a nebula hex must be the first step of a move and ends it, so a ship crosses a
+  nebula 1 hex per turn. A ship that starts its turn in a nebula leaves at full speed.
+- Stars inside a nebula are always B (blue): young stars form in gas clouds.
 
 ## System decks
 
@@ -154,6 +155,8 @@ resolution.
 - Exploring reveals the star's planets and any enemy ships or colonies there. A colony's defenses
   are hidden, apart from a Planetary Shield.
 - A second player exploring an already-drawn star sees the same card.
+- **Scanners.** A player sees enemy fleets and colonies only within scanner range of their own
+  assets: 2 hexes from a Scout or a colony, 1 hex from any other ship.
 
 ## Population and Transports
 
@@ -164,6 +167,10 @@ resolution.
   planets in the same system.
 - A Transport destroyed in space kills its passengers.
 - A Transport can unload only onto a planet in the hex it occupies, and is removed once it unloads.
+- An unload order names a planet the player has already explored. A fleet can move to that star
+  and unload in the same turn. The unload fails if the fleet is stopped before reaching it.
+- If several players unload onto the same unclaimed planet in the same turn, all of them fail and
+  their Transports stay loaded.
 - Transports never have to unload and can stay in space as long as their owner wants.
 
 ## Production
