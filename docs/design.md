@@ -10,7 +10,8 @@ not final balance.
 
 ## Goals
 
-- A full game in 60–90 minutes on the Short preset, longer games on the larger presets.
+- A Standard game is an evening at the table or a few days online. The Short preset plays in 60–90
+  minutes.
 - Exploration matters: nobody knows what orbits a star until a ship goes there.
 - Moving population is the central logistics problem.
 - Secret, simultaneous orders, with information hidden by the server and not by player honesty.
@@ -33,15 +34,20 @@ not final balance.
 
 ## Game length
 
-The game runs for a fixed number of turns. Every 4th turn ends with a Production phase.
+The game runs for a fixed number of turns. Every 4th turn ends with a Production phase, except the
+final turn: a Production phase then would have nothing to spend on, so the game is scored instead.
 
 | Preset | Turns | Production phases | Rough hotseat time |
 |---|---|---|---|
-| Short | 24 | 6 | 60–90 min |
-| Standard (default) | 36 | 9 | 2–2.5 h |
-| Long | 48 | 12 | 3+ h |
+| Short | 24 | 5 | 60–90 min |
+| Standard (default) | 44 | 10 | an evening |
+| Long | 60 | 14 | a long evening, or online over days |
 
 Setup also accepts a custom turn count, which must be a multiple of 4.
+
+The rules are identical in every preset. Only the turn count changes. A Short game is an
+expansion race that ends before late-game warships matter. The baseline timing (speed, supply
+range, map size) is tuned for Standard: crossing the map takes about a third of the game.
 
 ## Map
 
@@ -95,7 +101,7 @@ resolution.
 ## Movement
 
 - Ships move freely across the hex grid, with no fixed lanes. An order is a destination and a path.
-- Starting speed is 2 hexes per turn. Drives research raises it.
+- Starting speed is 2 hexes per turn. Drives research raises it to 3, then 4, then 5–6.
 - **Interaction happens only at stars.** Fleets in deep space ignore each other. A fleet that enters
   a star hex holding enemy ships ends its move there.
 - **Supply range.** Warships and Transports must stay within 8 hexes of a friendly colony. Scouts
@@ -147,7 +153,7 @@ same track, and a level-3 technology needs a level-2 one.
 
 | Track | Covers |
 |---|---|
-| Drives | Ship speed, supply range, and finally unlimited range |
+| Drives | Level 1: speed 3. Level 2: speed 4 and longer supply range. Level 3: speed 5–6 and unlimited supply range. |
 | Arms | Cruisers, Dreadnoughts, Defense Batteries, improved weapons, Planetary Shield |
 | Industry | Barren Settlement, Advanced Industry, higher population caps |
 
