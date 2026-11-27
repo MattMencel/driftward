@@ -15,9 +15,20 @@ body,
 }
 
 .app header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   padding: 8px 16px;
+  font-size: 13px;
+}
+
+.app header .title {
   font-weight: 600;
   letter-spacing: 0.08em;
+}
+
+.app header .seed {
+  color: #6f7c96;
 }
 
 .board {

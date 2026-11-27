@@ -52,10 +52,18 @@ range, map size) is tuned for Standard: crossing the map takes about a third of 
 ## Map
 
 - A procedurally generated hex map built from a game seed, so any game can be replayed exactly.
-- Size depends on player count: about 24×18 hexes for 2 players up to 32×24 for 4.
-- About 1 star per 10 hexes, giving 45–60 systems on a Standard 4-player map.
-- Every star's spectral class is visible from the start. Its planets are hidden until explored.
-- 5–7 **nebulae**. A ship can enter a nebula only from an adjacent hex, moves 1 hex per turn inside
+- Size depends on player count: 24×18 hexes for 2 players, 28×21 for 3, 32×24 for 4.
+- 1 star per 14 hexes, giving 31, 42 and 55 systems. Stars are never adjacent to each other.
+- Stars have procedurally generated names.
+- Every star's spectral class (B, A, G, K or M) is visible from the start. M stars are the most
+  common and B stars the rarest. A star's planets are hidden until it is explored.
+- **Entry hexes.** Each player's fleet enters from a hex on the map edge: opposite corners for 2
+  players, two corners and the middle of the far edge for 3, all four corners for 4. Before a player
+  has a colony, their entry hex is their only source of supply range.
+- **Fair starts.** Each entry hex must have at least 4 stars within 8 hexes, and the counts for all
+  players may differ by at most 1. The generator rerolls the map from the seed until this holds.
+- 3 + player count **nebulae** (5–7), each 5–10 hexes, kept more than 3 hexes from every entry
+  hex. A ship can enter a nebula only from an adjacent hex, moves 1 hex per turn inside
   it, and leaves at full speed.
 
 ## System decks
