@@ -24,6 +24,8 @@ import { composition, FleetPanel } from './FleetPanel';
 import { Chits } from './icons/Icon';
 import { OrdersFooter } from './OrdersFooter';
 import { plannedRoute, pruneUnloads, staying, without } from './orderList';
+import { ProductionBanner, TurnTrack } from './ProductionBanner';
+import { budgets, nextProductionTurn, unspent } from './production';
 import { ResearchPanel } from './ResearchPanel';
 import { SystemCard } from './SystemCard';
 import type { Session } from './session';
@@ -86,6 +88,7 @@ export const OrdersScreen = ({
   };
 
   const production = isProductionTurn(view.turn, view.lastTurn);
+  const allBudgets = production ? budgets(view, orders) : [];
   const log = session.logs[view.player] ?? [];
 
   const ownColonies = view.colonies.filter((c) => c.controller === view.player).length;
@@ -112,9 +115,12 @@ export const OrdersScreen = ({
           </strong>
           <span className="muted">
             Turn {view.turn}/{view.lastTurn}
-            {production ? ' · Production' : ''}
           </span>
         </header>
+        <TurnTrack view={view} />
+        {production && allBudgets.length > 0 && (
+          <ProductionBanner all={allBudgets} onGo={() => setTab('colonies')} />
+        )}
 
         <div className="panel-scroll">
           {selectedStar && (
@@ -201,6 +207,9 @@ export const OrdersScreen = ({
           errors={errors}
           setOrders={setOrders}
           onQuit={onQuit}
+          unspent={unspent(allBudgets)}
+          nextProduction={nextProductionTurn(view.turn, view.lastTurn)}
+          onSpend={() => setTab('colonies')}
           onSubmit={() => onSubmit(orders)}
         />
       </aside>

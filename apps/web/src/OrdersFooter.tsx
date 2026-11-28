@@ -8,6 +8,9 @@ export const OrdersFooter = ({
   errors,
   setOrders,
   onQuit,
+  unspent,
+  nextProduction,
+  onSpend,
   onSubmit,
 }: {
   view: GameView;
@@ -15,11 +18,41 @@ export const OrdersFooter = ({
   errors: readonly string[];
   setOrders: (orders: Order[]) => void;
   onQuit: () => void;
+  unspent: number;
+  nextProduction: number | null;
+  onSpend: () => void;
   onSubmit: () => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const [guard, setGuard] = useState(false);
   return (
     <footer className={open ? 'panel-foot open' : 'panel-foot'}>
+      {guard && (
+        <div className="drawer guard" role="alertdialog" aria-labelledby="guard-title">
+          <strong id="guard-title">{unspent} capacity will be lost</strong>
+          <p className="muted">
+            Unspent output doesn't carry over.
+            {nextProduction === null
+              ? ' This is the last production turn.'
+              : ` The next production turn is ${nextProduction}.`}
+          </p>
+          <div className="row">
+            <button type="button" onClick={onSubmit}>
+              End turn anyway
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setGuard(false);
+                onSpend();
+              }}
+            >
+              Spend it
+            </button>
+          </div>
+        </div>
+      )}
       {open && (
         <div className="drawer" id="orders-drawer">
           <span className="label">Orders this turn</span>
@@ -62,7 +95,12 @@ export const OrdersFooter = ({
           {errors.length > 0 && <span className="warn"> · {errors.length} to fix</span>}{' '}
           {open ? '▾' : '▴'}
         </button>
-        <button type="button" className="primary" disabled={errors.length > 0} onClick={onSubmit}>
+        <button
+          type="button"
+          className="primary"
+          disabled={errors.length > 0}
+          onClick={() => (unspent > 0 ? setGuard(true) : onSubmit())}
+        >
           End turn
         </button>
       </div>
