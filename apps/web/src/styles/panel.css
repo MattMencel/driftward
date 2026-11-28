@@ -376,3 +376,15 @@ fieldset.seg {
     bottom: 0;
   }
 }
+
+.fleets-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.fleets-head button {
+  padding: 2px 8px;
+  font-size: 11px;
+}

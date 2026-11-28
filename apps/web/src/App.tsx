@@ -52,6 +52,10 @@ export const App = () => {
     <OrdersScreen
       key={`${session.state.turn}-${session.current}`}
       session={session}
+      asleep={session.asleep?.[session.current] ?? []}
+      onSleep={(ids) =>
+        setSession({ ...session, asleep: { ...session.asleep, [session.current]: ids } })
+      }
       onSubmit={(orders) => setSession(submitOrders(session, orders))}
       onQuit={quit}
     />

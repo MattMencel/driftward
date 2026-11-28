@@ -14,6 +14,7 @@ import { starTooltip } from './tooltip';
 export interface BoardProps {
   view: GameView;
   selectedFleet: string | null;
+  idle: readonly string[];
   route: readonly Hex[];
   supply: readonly Hex[];
   onHex: (hex: Hex) => void;
@@ -36,7 +37,7 @@ export const Board = (props: BoardProps) => {
   onHex.current = props.onHex;
   const viewRef = useRef(props.view);
   viewRef.current = props.view;
-  const { view, selectedFleet, route, supply } = props;
+  const { view, selectedFleet, idle, route, supply } = props;
   const { map } = view;
 
   useEffect(() => {
@@ -127,7 +128,7 @@ export const Board = (props: BoardProps) => {
       supplyContour(view, supply, owner),
       stars(view),
       routeLine(view, selectedFleet, route),
-      fleets(view, selectedFleet),
+      fleets(view, selectedFleet, idle),
     ];
     for (const l of layers) root.addChild(l.node);
     const tick = () => {
@@ -140,7 +141,7 @@ export const Board = (props: BoardProps) => {
       app.ticker.remove(tick);
       for (const l of layers) l.node.destroy({ children: true });
     };
-  }, [app, root, view, selectedFleet, route, supply]);
+  }, [app, root, view, selectedFleet, idle, route, supply]);
 
   return (
     <div className="board" ref={host}>

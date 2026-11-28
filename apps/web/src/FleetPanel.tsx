@@ -65,6 +65,8 @@ export const FleetPanel = ({
   setOrders,
   route,
   onSelect,
+  asleep,
+  onSleep,
 }: {
   view: GameView;
   fleet: Fleet;
@@ -73,6 +75,8 @@ export const FleetPanel = ({
   setOrders: (orders: Order[]) => void;
   route: readonly Hex[];
   onSelect: (fleet: string) => void;
+  asleep: boolean;
+  onSleep: () => void;
 }) => {
   const [picking, setPicking] = useState<Sending | null>(null);
   const canOrder = canTakeOrders(view, fleet);
@@ -235,6 +239,15 @@ export const FleetPanel = ({
             </button>
           )}
           <MergeControls fleet={fleet} own={own} orders={orders} setOrders={setOrders} />
+          <button
+            type="button"
+            className={asleep ? 'on' : ''}
+            aria-pressed={asleep}
+            title="A sleeping fleet sinks to the bottom of the list and wakes when an enemy fleet comes within 3 hexes"
+            onClick={onSleep}
+          >
+            {asleep ? 'Wake' : 'Sleep'}
+          </button>
           {armed &&
             endStar &&
             enemyColonies.map((c) => {

@@ -14,6 +14,7 @@ export interface Session {
   readonly phase: 'handoff' | 'orders' | 'over';
   readonly submitted: Readonly<Record<number, readonly Order[]>>;
   readonly logs: Readonly<Record<number, readonly GameEvent[]>>;
+  readonly asleep?: Readonly<Record<number, readonly string[]>>;
 }
 
 const STORAGE_KEY = 'driftward:hotseat:v4';
@@ -38,6 +39,7 @@ export const submitOrders = (session: Session, orders: readonly Order[]): Sessio
     phase: state.result ? 'over' : 'handoff',
     submitted: {},
     logs,
+    ...(session.asleep ? { asleep: session.asleep } : {}),
   };
 };
 
