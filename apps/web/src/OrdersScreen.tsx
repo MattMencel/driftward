@@ -1,5 +1,4 @@
 import {
-  type BuildItem,
   canTakeOrders,
   DEFAULT_STANCE,
   type Fleet,
@@ -13,58 +12,27 @@ import {
   nebulaSet,
   type Order,
   ownFleets,
-  PRICES,
-  populationCap,
-  projectColony,
   rectangle,
-  researchAfter,
   routeFor,
   type ShipType,
   type Stance,
   speedOf,
   starAt,
-  starById,
   stepsThisTurn,
-  UNIT_TECH,
   validateOrders,
   viewFor,
 } from '@driftward/rules';
 import { useMemo, useState } from 'react';
 import { Board } from './Board';
+import { ColoniesPanel } from './ColoniesPanel';
 import { describe, orderText } from './describe';
 import { PLAYER_CSS } from './hexmath';
-import { ResearchPanel, ResearchPayments } from './ResearchPanel';
+import { fleetOrder, without } from './orderList';
+import { ResearchPanel } from './ResearchPanel';
 import type { Session } from './session';
 
 const SHIP_TYPES: ShipType[] = ['scout', 'frigate', 'cruiser', 'dreadnought', 'transport'];
-const BUILD_ITEMS: BuildItem[] = [
-  'transport',
-  'scout',
-  'frigate',
-  'cruiser',
-  'dreadnought',
-  'industry',
-  'defense',
-  'heavy',
-  'fortress',
-  'shield',
-];
-
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
-
-const fleetOrder = <T extends Order['type']>(orders: Order[], type: T, fleet: string) =>
-  orders.find((o) => o.type === type && 'fleet' in o && o.fleet === fleet) as
-    | Extract<Order, { type: T }>
-    | undefined;
-
-const without = (orders: Order[], type: Order['type'], key: string) =>
-  orders.filter(
-    (o) =>
-      !(
-        o.type === type &&
-        (('fleet' in o && o.fleet === key) || ('colony' in o && o.colony === key))
-      ),
-  );
 
 const plannedRoute = (view: GameView, fleet: Fleet, orders: Order[]): readonly Hex[] => {
   const move = fleetOrder(orders, 'move', fleet.id);
@@ -118,7 +86,6 @@ export const OrdersScreen = ({
   );
   const errors = validateOrders(view, orders);
   const canOrder = (f: Fleet) => canTakeOrders(view, f);
-  const unlocked = researchAfter(view, orders);
 
   const select = (f: Fleet | null) => {
     setSelected(f?.id ?? null);
@@ -384,86 +351,7 @@ export const OrdersScreen = ({
           </section>
         )}
 
-        {view.colonies.some((c) => c.controller === view.player) && (
-          <section>
-            <h3>Colonies</h3>
-            {view.colonies
-              .filter((c) => c.controller === view.player)
-              .map((c) => {
-                const planet = view.systems[c.star]![c.planet]!;
-                const projection = projectColony(
-                  { ...c, population: c.population ?? 0, industry: c.industry ?? 0 },
-                  planet,
-                );
-                const build = orders.find((o) => o.type === 'build' && o.colony === c.id);
-                const items = build && build.type === 'build' ? build.items : {};
-                const research = build && build.type === 'build' ? (build.research ?? {}) : {};
-                const spent =
-                  BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0) +
-                  Object.values(research).reduce((sum, n) => sum + (n ?? 0), 0);
-                const setBuild = (next: typeof items, paying: typeof research) =>
-                  setOrders([
-                    ...without(orders, 'build', c.id),
-                    {
-                      type: 'build',
-                      colony: c.id,
-                      items: next,
-                      ...(Object.keys(paying).length > 0 ? { research: paying } : {}),
-                    },
-                  ]);
-                const buildable = BUILD_ITEMS.filter((k) => {
-                  const needs = UNIT_TECH[k];
-                  if (needs && !has(unlocked, needs)) return false;
-                  return k !== 'shield' || !c.shield;
-                });
-                return (
-                  <div key={c.id} className="colony">
-                    <div className="row">
-                      <strong>{starById(view.map, c.star).name}</strong>
-                      <span className="muted">
-                        {planet.habitability} · pop {c.population}/
-                        {populationCap(view.research, planet)} · industry {c.industry}
-                        {c.batteries
-                          ? ` · batteries ${c.batteries.defense}/${c.batteries.heavy}/${c.batteries.fortress}`
-                          : ''}
-                        {c.shield ? ' · shield' : ''}
-                      </span>
-                    </div>
-                    {production && (
-                      <>
-                        <div className="muted">
-                          Output {projection.output} · spent {spent} · left{' '}
-                          {projection.output - spent}
-                        </div>
-                        <div className="split">
-                          {buildable.map((k) => (
-                            <label key={k}>
-                              {k} ({PRICES[k]})
-                              <input
-                                type="number"
-                                min={0}
-                                value={items[k] ?? 0}
-                                onChange={(e) =>
-                                  setBuild({ ...items, [k]: Number(e.target.value) }, research)
-                                }
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        <ResearchPayments
-                          view={view}
-                          orders={orders}
-                          research={research}
-                          left={projection.output - spent}
-                          onChange={(paying) => setBuild(items, paying)}
-                        />
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-          </section>
-        )}
+        <ColoniesPanel view={view} orders={orders} setOrders={setOrders} />
 
         <ResearchPanel view={view} orders={orders} />
 

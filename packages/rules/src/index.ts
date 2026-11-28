@@ -9,6 +9,7 @@ export * from './orders';
 export * from './research';
 export * from './rng';
 export * from './routes';
+export * from './score';
 export * from './state';
 export * from './turn';
 export * from './view';
