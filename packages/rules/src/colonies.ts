@@ -2,8 +2,15 @@ import { systemPlanets } from './decks';
 import { growth, isConquered, projectColony } from './economy';
 import { hexKey } from './hex';
 import type { BuildOrder, UnloadOrder } from './orders';
-import { payResearch, populationCap } from './research';
-import { type Colony, DEFAULT_STANCE, type GameState, NO_BATTERIES, type Ship } from './state';
+import { industryCap, payResearch, populationCap } from './research';
+import {
+  type Colony,
+  carrying,
+  DEFAULT_STANCE,
+  type GameState,
+  NO_BATTERIES,
+  type Ship,
+} from './state';
 import { starById } from './view';
 import { id, type Working } from './working';
 
@@ -39,7 +46,12 @@ export const unload = (
       fail('an enemy colony holds the planet');
       continue;
     }
-    const loaded = fleet.ships.filter((s) => s.type === 'transport' && s.loaded);
+    const cargo = order.cargo ?? 'population';
+    if (cargo === 'industry' && !holder) {
+      fail("Industry can't found a colony");
+      continue;
+    }
+    const loaded = carrying(fleet.ships, cargo);
     const count = Math.min(order.count, loaded.length);
     if (count === 0) {
       fail('no loaded transports remain');
@@ -50,10 +62,23 @@ export const unload = (
       .map((f) => (f.id === fleet.id ? { ...f, ships: f.ships.filter((s) => !used.has(s)) } : f))
       .filter((f) => f.ships.length > 0);
     if (holder) {
-      w.colonies = w.colonies.map((c) =>
-        c.id === holder.id ? { ...c, population: c.population + count } : c,
-      );
-      w.events.push({ type: 'unloaded', owner: player, colony: holder.id, count, founded: false });
+      const research = w.players[player]!.research;
+      w.colonies = w.colonies.map((c) => {
+        if (c.id !== holder.id) return c;
+        if (cargo === 'population') return { ...c, population: c.population + count };
+        return {
+          ...c,
+          industry: Math.min(c.industry + count, industryCap(research, c.population)),
+        };
+      });
+      w.events.push({
+        type: 'unloaded',
+        owner: player,
+        colony: holder.id,
+        count,
+        founded: false,
+        cargo,
+      });
     } else {
       const colony: Colony = {
         id: id(w, 'c'),
@@ -66,7 +91,14 @@ export const unload = (
         shield: false,
       };
       w.colonies.push(colony);
-      w.events.push({ type: 'unloaded', owner: player, colony: colony.id, count, founded: true });
+      w.events.push({
+        type: 'unloaded',
+        owner: player,
+        colony: colony.id,
+        count,
+        founded: true,
+        cargo,
+      });
     }
   }
 };
@@ -99,6 +131,8 @@ export const produce = (
       for (let i = 0; i < (items[type] ?? 0); i++)
         ships.push({ id: id(w, 's'), type, loaded: type === 'transport' });
     }
+    for (let i = 0; i < (items.freight ?? 0); i++)
+      ships.push({ id: id(w, 's'), type: 'transport', loaded: true, cargo: 'industry' });
     if (ships.length > 0) {
       w.fleets.push({
         id: id(w, 'f'),
@@ -124,7 +158,7 @@ export const produce = (
     return {
       ...colony,
       population,
-      industry: colony.industry + (items.industry ?? 0),
+      industry: colony.industry + (items.industry ?? 0) - (items.freight ?? 0),
       batteries: {
         defense: colony.batteries.defense + (items.defense ?? 0),
         heavy: colony.batteries.heavy + (items.heavy ?? 0),

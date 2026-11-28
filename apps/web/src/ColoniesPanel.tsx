@@ -17,6 +17,7 @@ import { ResearchPayments } from './ResearchPanel';
 const BUILD_ITEMS: BuildItem[] = [
   'transport',
   'scout',
+  'freight',
   'frigate',
   'cruiser',
   'dreadnought',
@@ -26,6 +27,12 @@ const BUILD_ITEMS: BuildItem[] = [
   'fortress',
   'shield',
 ];
+
+const LABELS: Partial<Record<BuildItem, string>> = {
+  freight: 'industry transport',
+  defense: 'defense battery',
+  heavy: 'heavy battery',
+};
 
 export const ColoniesPanel = ({
   view,
@@ -69,6 +76,7 @@ export const ColoniesPanel = ({
           const buildable = BUILD_ITEMS.filter((k) => {
             const needs = UNIT_TECH[k];
             if (needs && !has(unlocked, needs)) return false;
+            if (k === 'freight') return (c.industry ?? 0) > 0;
             return k !== 'shield' || !c.shield;
           });
           return (
@@ -92,7 +100,7 @@ export const ColoniesPanel = ({
                   <div className="split">
                     {buildable.map((k) => (
                       <label key={k}>
-                        {k} ({PRICES[k]})
+                        {LABELS[k] ?? k} ({PRICES[k]})
                         <input
                           type="number"
                           min={0}

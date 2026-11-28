@@ -38,7 +38,13 @@ export interface Ship {
   readonly id: string;
   readonly type: ShipType;
   readonly loaded: boolean;
+  readonly cargo?: 'industry';
 }
+
+export type Cargo = 'population' | 'industry';
+
+export const carrying = <S extends Ship>(ships: readonly S[], cargo: Cargo): S[] =>
+  ships.filter((s) => s.type === 'transport' && s.loaded && (s.cargo ?? 'population') === cargo);
 
 export interface Fleet {
   readonly id: string;
@@ -112,7 +118,20 @@ export interface PlayerState {
 export interface GameResult {
   readonly scores: readonly number[];
   readonly winners: readonly number[];
+  readonly reason: 'turns' | 'elimination' | 'goal';
 }
+
+export interface VictoryGoal {
+  readonly kind: 'prime' | 'population';
+  readonly target: number;
+}
+
+export const DEFAULT_GOAL_TARGETS: Readonly<
+  Record<VictoryGoal['kind'], Readonly<Record<PlayerCount, number>>>
+> = {
+  prime: { 2: 8, 3: 7, 4: 6 },
+  population: { 2: 250, 3: 220, 4: 200 },
+};
 
 export interface GameState {
   readonly seed: number;
@@ -125,6 +144,7 @@ export interface GameState {
   readonly fleets: readonly Fleet[];
   readonly colonies: readonly Colony[];
   readonly nextId: number;
+  readonly goal: VictoryGoal | null;
   readonly result: GameResult | null;
 }
 
@@ -147,6 +167,7 @@ export const PRICES = {
   transport: 1,
   scout: 3,
   frigate: 6,
+  freight: 1,
   cruiser: 12,
   dreadnought: 24,
   industry: 4,
@@ -174,6 +195,7 @@ export interface GameOptions {
   readonly lastTurn?: number;
   readonly names?: readonly string[];
   readonly map?: MapOptions;
+  readonly goal?: VictoryGoal;
 }
 
 const RNG_SALT = 0x7a11_5eed;
@@ -221,6 +243,7 @@ export const createGame = (options: GameOptions): GameState => {
     fleets,
     colonies: [],
     nextId,
+    goal: options.goal ?? null,
     result: null,
   };
 };

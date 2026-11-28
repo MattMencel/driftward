@@ -25,6 +25,7 @@ export const App = () => {
               seed: c.seed,
               lastTurn: c.lastTurn,
               names: c.names,
+              ...(c.goal ? { goal: c.goal } : {}),
             }),
           )
         }

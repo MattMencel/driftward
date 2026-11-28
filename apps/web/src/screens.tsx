@@ -1,4 +1,9 @@
-import type { GameState, PlayerCount } from '@driftward/rules';
+import {
+  DEFAULT_GOAL_TARGETS,
+  type GameState,
+  type PlayerCount,
+  type VictoryGoal,
+} from '@driftward/rules';
 import { useState } from 'react';
 import { PLAYER_CSS } from './hexmath';
 
@@ -13,7 +18,19 @@ export interface SetupChoice {
   lastTurn: number;
   seed: number;
   names: string[];
+  goal: VictoryGoal | null;
 }
+
+const GOAL_LABEL: Record<VictoryGoal['kind'], string> = {
+  prime: 'Prime worlds',
+  population: 'Total population',
+};
+
+const REASON: Record<NonNullable<GameState['result']>['reason'], string> = {
+  turns: 'The last turn is over.',
+  elimination: 'Every rival was eliminated.',
+  goal: 'The victory goal was reached.',
+};
 
 export const Setup = ({
   onStart,
@@ -28,6 +45,10 @@ export const Setup = ({
   const [lastTurn, setLastTurn] = useState(44);
   const [names, setNames] = useState(['', '', '', '']);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
+  const [goalKind, setGoalKind] = useState<VictoryGoal['kind'] | 'none'>('none');
+  const [target, setTarget] = useState<number | null>(null);
+  const goalTarget =
+    goalKind === 'none' ? null : (target ?? DEFAULT_GOAL_TARGETS[goalKind][players]);
 
   return (
     <div className="screen">
@@ -70,6 +91,31 @@ export const Setup = ({
           </label>
         ))}
         <label>
+          Victory
+          <select
+            value={goalKind}
+            onChange={(e) => {
+              setGoalKind(e.target.value as VictoryGoal['kind'] | 'none');
+              setTarget(null);
+            }}
+          >
+            <option value="none">Score at the end</option>
+            <option value="prime">First to {GOAL_LABEL.prime}</option>
+            <option value="population">First to {GOAL_LABEL.population}</option>
+          </select>
+        </label>
+        {goalKind !== 'none' && (
+          <label>
+            Target
+            <input
+              type="number"
+              min={1}
+              value={goalTarget ?? ''}
+              onChange={(e) => setTarget(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </label>
+        )}
+        <label>
           Seed
           <input
             type="number"
@@ -87,6 +133,7 @@ export const Setup = ({
             lastTurn,
             seed,
             names: names.slice(0, players).map((n, i) => n.trim() || `Player ${i + 1}`),
+            goal: goalKind === 'none' ? null : { kind: goalKind, target: goalTarget! },
           })
         }
       >
@@ -122,6 +169,7 @@ export const GameOver = ({ state, onNew }: { state: GameState; onNew: () => void
   return (
     <div className="screen">
       <h2>Game over</h2>
+      <p className="muted">{REASON[result.reason]}</p>
       <table className="scores">
         <tbody>
           {state.players.map((p) => (

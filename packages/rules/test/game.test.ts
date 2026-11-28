@@ -288,7 +288,7 @@ describe('game flow', () => {
   it('scores the game after the last turn', () => {
     let state = game(5, 8);
     for (let t = 0; t < 8; t++) state = pass(state).state;
-    expect(state.result).toEqual({ scores: [0, 0], winners: [0, 1] });
+    expect(state.result).toEqual({ scores: [0, 0], winners: [0, 1], reason: 'turns' });
     expect(() => pass(state)).toThrow(/over/);
   });
 

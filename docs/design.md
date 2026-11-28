@@ -210,7 +210,7 @@ gives every player a filtered view, so nothing hidden ever reaches their screen.
 - **Carrying Industry.** A Transport can carry 1 Industry instead of 1 population. It loads at a
   colony during Production, which removes that Industry from the colony, and unloads only onto one
   of its owner's colonies, where the usual Industry cap applies. A Transport carrying Industry can't
-  found a colony.
+  found a colony. It costs the same as any Transport. A conquered colony can't ship Industry out.
 
 ## Production
 
@@ -356,8 +356,8 @@ only a large colony can build a Dreadnought. That pushes players to grow a stron
   Batteries fight with the same matrix, firing back at the attacking warships, for up to 10 rounds.
 - **Planetary Shield.** Every shot at a shielded colony's batteries rolls on the matrix one class
   weaker than the attacker really is: a Dreadnought fires as a Cruiser, a Cruiser as a Frigate, and
-  a Frigate has no effect. A shield slows a siege rather than preventing it. Open question: as
-  written, a shielded colony with no batteries falls to any attack.
+  a Frigate has no effect. A shield slows a siege rather than preventing it. Frigates alone can't
+  take a shielded colony, even one with no batteries: conquering it needs a Cruiser or Dreadnought.
 - **Siege.** A colony with an enemy warship in its system is besieged. It can't build ships or
   Transports, but it can build defenses, Industry and research.
 - **Conquest.** A conquered colony keeps its owner but gets a new controller: the conqueror. It
@@ -381,7 +381,8 @@ eliminates every rival wins immediately.
 **Alternative victory (setup option).** Setup can add a sudden-death goal: the first player to
 control a set number of Prime worlds, or to reach a set total population, wins at the end of that
 turn. If several players reach it in the same turn, the one furthest past it wins, then the higher
-score. Targets are tuned per map size in playtesting.
+score. Starting targets, tuned in playtesting: 8 / 7 / 6 Prime worlds, or 250 / 220 / 200 total
+population, for 2 / 3 / 4 players. Setup can change the target.
 
 A player controls a planet if they have a colony on it, have conquered a colony on it, or hold an
 unoccupied planet with a warship in its system.

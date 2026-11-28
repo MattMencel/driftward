@@ -380,7 +380,9 @@ export const attackColonies = (
     }
     const remaining = { defense: 0, heavy: 0, fortress: 0 };
     for (const b of batteries) remaining[b.type]++;
-    const conquered = batteries.length === 0 && attackers().length > 0;
+    const conquered =
+      batteries.length === 0 &&
+      attackers().some((ship) => ARMED.indexOf(SHIP_CLASS[ship.type] as ArmedClass) >= weaker);
     w.colonies = w.colonies.map((c) =>
       c.id === colony.id
         ? { ...c, batteries: remaining, controller: conquered ? player : c.controller }

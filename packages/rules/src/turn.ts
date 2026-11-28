@@ -6,9 +6,10 @@ import { type Order, routeFor, validateOrders } from './orders';
 import { fleetSpeed, type TechId } from './research';
 import { createRng } from './rng';
 import { nebulaSet, stepsThisTurn } from './routes';
-import { score } from './score';
+import { gameResult } from './score';
 import {
   type BuildItem,
+  type Cargo,
   type Fleet,
   type GameResult,
   type GameState,
@@ -43,6 +44,7 @@ export type GameEvent =
       readonly colony: string;
       readonly count: number;
       readonly founded: boolean;
+      readonly cargo: Cargo;
     }
   | {
       readonly type: 'unloadFailed';
@@ -299,19 +301,11 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
     return { ...p, intel };
   });
 
-  const partial = { colonies: w.colonies, fleets: w.fleets, map: state.map, decks: w.decks };
-  const standing = w.players.filter((p) => !p.eliminated);
-  let result: GameResult | null = null;
-  if (state.turn >= state.lastTurn || standing.length <= 1) {
-    const scores = w.players.map((p) => (p.eliminated ? 0 : score(partial, p.id)));
-    const best = Math.max(...standing.map((p) => scores[p.id]!), 0);
-    const winners =
-      standing.length === 1
-        ? [standing[0]!.id]
-        : standing.filter((p) => scores[p.id] === best).map((p) => p.id);
-    result = { scores, winners };
-    w.events.push({ type: 'gameOver', result });
-  }
+  const result = gameResult(
+    { ...state, colonies: w.colonies, fleets: w.fleets, decks: w.decks },
+    w.players,
+  );
+  if (result) w.events.push({ type: 'gameOver', result });
 
   return {
     state: {

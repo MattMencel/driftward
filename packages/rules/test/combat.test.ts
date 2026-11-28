@@ -174,6 +174,20 @@ describe('colony attacks', () => {
     expect(next.colonies[0]!.controller).toBe(1);
   });
 
+  it('lets only a Cruiser or bigger take a shielded colony', () => {
+    const base = colonyAt(game(11), 1, { shield: true });
+    const frigates = besiege(base, ships('frigate', 4));
+    const held = resolveTurn(frigates.state, {
+      0: [{ type: 'attack', fleet: frigates.attacker.id, colony: 'cx' }],
+    }).state;
+    expect(held.colonies[0]!.controller).toBe(1);
+    const cruiser = besiege(base, [...ships('frigate', 1), ...ships('cruiser', 1)]);
+    const taken = resolveTurn(cruiser.state, {
+      0: [{ type: 'attack', fleet: cruiser.attacker.id, colony: 'cx' }],
+    }).state;
+    expect(taken.colonies[0]!.controller).toBe(0);
+  });
+
   it('besieges a colony while enemy warships sit in its system', () => {
     let { state } = besiege(colonyAt(game(12), 1), ships('frigate', 1));
     while (state.turn % 4 !== 0) state = { ...state, turn: state.turn + 1 };

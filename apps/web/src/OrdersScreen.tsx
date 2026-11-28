@@ -1,5 +1,6 @@
 import {
   canTakeOrders,
+  carrying,
   DEFAULT_STANCE,
   type Fleet,
   type GameView,
@@ -26,6 +27,7 @@ import { useMemo, useState } from 'react';
 import { Board } from './Board';
 import { ColoniesPanel } from './ColoniesPanel';
 import { describe, orderText } from './describe';
+import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
 import { PLAYER_CSS } from './hexmath';
 import { fleetOrder, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
@@ -128,8 +130,8 @@ export const OrdersScreen = ({
       })()
     : null;
   const endStar = endHex ? starAt(view.map, endHex) : undefined;
-  const loaded = fleet ? fleet.ships.filter((s) => s.type === 'transport' && s.loaded).length : 0;
-  const unload = fleet ? fleetOrder(orders, 'unload', fleet.id) : undefined;
+  const loaded = fleet ? carrying(fleet.ships, 'population').length : 0;
+  const unload = fleet ? unloadOf(orders, fleet.id, 'population') : undefined;
   const production = isProductionTurn(view.turn, view.lastTurn);
   const pendingStance = fleet ? fleetOrder(orders, 'stance', fleet.id) : undefined;
   const stance: Stance = fleet
@@ -195,6 +197,9 @@ export const OrdersScreen = ({
                     {composition(f)
                       .map(([t, n]) => `${n} ${t}`)
                       .join(', ')}
+                    {carrying(f.ships, 'industry').length > 0
+                      ? ` (${carrying(f.ships, 'industry').length} with Industry)`
+                      : ''}
                   </span>
                 </button>
               </li>
@@ -247,6 +252,9 @@ export const OrdersScreen = ({
               >
                 {fleetOrder(orders, 'hold', fleet.id) ? 'Cancel hold' : 'Hold here'}
               </button>
+            )}
+            {canOrder(fleet) && (
+              <MergeControls fleet={fleet} own={own} orders={orders} setOrders={setOrders} />
             )}
             <div className="split">
               <label>
@@ -326,7 +334,7 @@ export const OrdersScreen = ({
                           value={active ? unload.count : 0}
                           onChange={(e) => {
                             const count = Number(e.target.value);
-                            const rest = without(orders, 'unload', fleet.id);
+                            const rest = withoutUnload(orders, fleet.id, 'population');
                             setOrders(
                               count > 0
                                 ? [
@@ -347,6 +355,15 @@ export const OrdersScreen = ({
                   );
                 })}
               </div>
+            )}
+            {endStar && (
+              <IndustryUnload
+                view={view}
+                fleet={fleet}
+                star={endStar}
+                orders={orders}
+                setOrders={setOrders}
+              />
             )}
           </section>
         )}

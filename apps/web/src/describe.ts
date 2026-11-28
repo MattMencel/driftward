@@ -29,6 +29,7 @@ export const describe = (view: GameView, e: GameEvent): string => {
     case 'unloaded': {
       const colony = view.colonies.find((c) => c.id === e.colony);
       const where = colony ? star(colony.star) : e.colony;
+      if (e.cargo === 'industry') return `Landed ${e.count} Industry at ${where}`;
       return e.founded
         ? `Founded a colony at ${where} with ${e.count} population`
         : `Landed ${e.count} population at ${where}`;
@@ -86,13 +87,13 @@ export const orderText = (view: GameView, o: Order): string => {
     case 'move':
       return `${o.fleet} → ${star(o.destination)}${o.ships ? ` (${o.ships.length} ships)` : ''}`;
     case 'unload':
-      return `${o.fleet} unload ${o.count} at ${star(o.target.star)}`;
+      return `${o.fleet} unload ${o.count}${o.cargo === 'industry' ? ' Industry' : ''} at ${star(o.target.star)}`;
     case 'hold':
       return `${o.fleet} hold`;
     case 'build': {
       const items = Object.entries(o.items)
         .filter(([, n]) => n! > 0)
-        .map(([k, n]) => `${n} ${k}`);
+        .map(([k, n]) => `${n} ${k === 'freight' ? 'industry transport' : k}`);
       const research = Object.entries(o.research ?? {})
         .filter(([, n]) => n! > 0)
         .map(([k, n]) => `${n} to ${TECHS[k as TechId].name}`);

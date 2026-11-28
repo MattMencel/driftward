@@ -17,6 +17,8 @@ import {
 import { nebulaSet, planRoute, stepsThisTurn } from './routes';
 import {
   type BuildItem,
+  type Cargo,
+  carrying,
   type Fleet,
   isProductionTurn,
   isWarship,
@@ -50,6 +52,7 @@ export interface UnloadOrder {
   readonly fleet: string;
   readonly target: PlanetRef;
   readonly count: number;
+  readonly cargo?: Cargo;
 }
 
 export interface AttackOrder {
@@ -225,9 +228,10 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       const move = moves.get(fleet.id);
       if (move?.ships) errors.push(`unload: ${fleet.id} is splitting this turn`);
       if (absorbed.has(fleet.id)) errors.push(`unload: ${fleet.id} is merged into another fleet`);
-      const loaded = fleet.ships.filter((s) => s.type === 'transport' && s.loaded).length;
+      const cargo = order.cargo ?? 'population';
+      const loaded = carrying(fleet.ships, cargo).length;
       if (!Number.isInteger(order.count) || order.count < 1 || order.count > loaded) {
-        errors.push(`unload: ${fleet.id} has ${loaded} loaded transports`);
+        errors.push(`unload: ${fleet.id} has ${loaded} transports carrying ${cargo}`);
       }
       const planets = view.systems[order.target.star];
       const planet = planets?.[order.target.planet];
@@ -235,7 +239,11 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         errors.push(`unload: that planet is not known to you`);
         continue;
       }
-      if (planet.habitability === 'barren' && !has(view.research, 'barrenSettlement'))
+      if (
+        cargo === 'population' &&
+        planet.habitability === 'barren' &&
+        !has(view.research, 'barrenSettlement')
+      )
         errors.push(`unload: barren worlds need Barren Settlement`);
       const holder = view.colonies.find(
         (c) => c.star === order.target.star && c.planet === order.target.planet,
@@ -244,6 +252,14 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         errors.push(`unload: an enemy colony holds that planet`);
       if (holder && holder.owner !== view.player)
         errors.push(`unload: populations can't be mixed with a conquered colony`);
+      if (cargo === 'industry') {
+        if (!holder) errors.push(`unload: Industry can only go to one of your colonies`);
+        else if (
+          (holder.industry ?? 0) + order.count >
+          industryCap(view.research, holder.population ?? 0)
+        )
+          errors.push(`unload: that colony can't take ${order.count} more Industry`);
+      }
       const held = orders.some((o) => o.type === 'hold' && o.fleet === fleet.id);
       const route = move ? routeFor(view, fleet, move) : held ? [] : fleet.route;
       const speed = speedOf(view, move ? movingShips(fleet, move) : fleet.ships);
@@ -334,17 +350,21 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       if ((counts.shield ?? 0) > (colony.shield ? 0 : 1))
         errors.push(`build: ${colony.id} can have only one Planetary Shield`);
       const emigrants = counts.transport ?? 0;
-      const ships = (['transport', 'scout', 'frigate', 'cruiser', 'dreadnought'] as const).some(
-        (k) => (counts[k] ?? 0) > 0,
-      );
+      const freight = counts.freight ?? 0;
+      const ships = (
+        ['transport', 'freight', 'scout', 'frigate', 'cruiser', 'dreadnought'] as const
+      ).some((k) => (counts[k] ?? 0) > 0);
       if (isBesieged(colony, view.fleets, view.map) && ships) {
         errors.push(`build: ${colony.id} is besieged and can't build ships`);
       }
-      if (isConquered(colony) && emigrants > 0)
-        errors.push(`build: ${colony.id} is conquered; its people can't be moved`);
+      if (isConquered(colony) && emigrants + freight > 0)
+        errors.push(`build: ${colony.id} is conquered; nothing can be shipped out`);
+      if (freight > core.industry)
+        errors.push(`build: ${colony.id} has only ${core.industry} Industry to ship`);
       if (emigrants > population)
         errors.push(`build: ${colony.id} has only ${population} population to load`);
-      if (core.industry + (counts.industry ?? 0) > industryCap(after, population - emigrants)) {
+      const industry = core.industry - freight + (counts.industry ?? 0);
+      if (industry > industryCap(after, population - emigrants)) {
         errors.push(`build: ${colony.id} has more Industry than its population supports`);
       }
     }
