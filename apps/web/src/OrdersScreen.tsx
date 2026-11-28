@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from './board/Board';
 import { PLAYER_CSS } from './board/palette';
+import { building } from './building';
 import { ColoniesPanel } from './ColoniesPanel';
 import { PlayerMark } from './controls';
 import { describe } from './describe';
@@ -112,6 +113,7 @@ export const OrdersScreen = ({
 
   const production = isProductionTurn(view.turn, view.lastTurn);
   const allBudgets = production ? budgets(view, orders) : [];
+  const queued = building(view, orders);
   const log = session.logs[view.player] ?? [];
 
   const ownColonies = view.colonies.filter((c) => c.controller === view.player).length;
@@ -190,6 +192,19 @@ export const OrdersScreen = ({
                     Next idle →
                   </button>
                 </div>
+              )}
+              {queued.length > 0 && (
+                <ul className="building">
+                  {queued.map((b) => (
+                    <li key={b.colony}>
+                      <span className="label">Building</span>
+                      <span>
+                        {b.name} <span className="muted">· new fleet on turn {view.turn + 1}</span>
+                      </span>
+                      <Chits items={b.items} owner={view.player} />
+                    </li>
+                  ))}
+                </ul>
               )}
               <ul className="fleets">
                 {listed.map((f) => (

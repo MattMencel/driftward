@@ -18,6 +18,15 @@ import { PlanetsList } from './PlanetsList';
 import { ResearchPayments } from './ResearchPanel';
 import { BuildTip } from './tips';
 
+const SHIP_ITEMS: BuildItem[] = [
+  'transport',
+  'freight',
+  'scout',
+  'frigate',
+  'cruiser',
+  'dreadnought',
+];
+
 const BUILD_ITEMS: BuildItem[] = [
   'transport',
   'scout',
@@ -163,6 +172,9 @@ export const ColoniesPanel = ({
                     </div>
                     {hover?.[0] === c.id && (
                       <BuildTip item={hover[1]} left={projection.output - spent} />
+                    )}
+                    {SHIP_ITEMS.some((k) => (items[k] ?? 0) > 0) && (
+                      <p className="note">Ships join a new fleet here on turn {view.turn + 1}.</p>
                     )}
                     <ResearchPayments
                       view={view}
