@@ -186,7 +186,12 @@ export const OrdersScreen = ({
             </section>
           )}
           {tab === 'colonies' && (
-            <ColoniesPanel view={view} orders={orders} setOrders={setOrders} />
+            <ColoniesPanel
+              view={view}
+              orders={orders}
+              setOrders={setOrders}
+              onStar={setSelectedStar}
+            />
           )}
           {tab === 'research' && <ResearchPanel view={view} orders={orders} />}
           {tab === 'log' && (
