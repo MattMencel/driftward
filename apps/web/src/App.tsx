@@ -56,6 +56,10 @@ export const App = () => {
       onSleep={(ids) =>
         setSession({ ...session, asleep: { ...session.asleep, [session.current]: ids } })
       }
+      plan={session.plans?.[session.current] ?? []}
+      onPlan={(plan) =>
+        setSession({ ...session, plans: { ...session.plans, [session.current]: plan } })
+      }
       onSubmit={(orders) => setSession(submitOrders(session, orders))}
       onQuit={quit}
     />

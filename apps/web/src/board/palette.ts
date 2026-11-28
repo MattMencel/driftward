@@ -3,6 +3,8 @@ import type { Habitability, Spectral } from '@driftward/rules';
 export const PLAYER_CSS = ['#d6812e', '#908aea', '#f7b9f0', '#9bea6a'];
 export const PLAYER_COLOUR = PLAYER_CSS.map((c) => Number.parseInt(c.slice(1), 16));
 
+export const toCss = (colour: number): string => `#${colour.toString(16).padStart(6, '0')}`;
+
 export const CHIT_INK = '#1d150c';
 
 export type MarkerShape = 'chevron' | 'diamond' | 'square' | 'circle';

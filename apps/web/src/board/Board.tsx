@@ -5,6 +5,7 @@ import { pixelToHex } from '../hexmath';
 import { backdrop, mapBounds } from './backdrop';
 import { LABEL_FONT } from './draw';
 import { fleets, routeLine } from './fleets';
+import { focusRing } from './focus';
 import { grid, supplyContour } from './grid';
 import type { Layer } from './layer';
 import { INK } from './palette';
@@ -14,6 +15,7 @@ import { starTooltip } from './tooltip';
 export interface BoardProps {
   view: GameView;
   selectedFleet: string | null;
+  focusStar: string | null;
   idle: readonly string[];
   route: readonly Hex[];
   supply: readonly Hex[];
@@ -37,7 +39,7 @@ export const Board = (props: BoardProps) => {
   onHex.current = props.onHex;
   const viewRef = useRef(props.view);
   viewRef.current = props.view;
-  const { view, selectedFleet, idle, route, supply } = props;
+  const { view, selectedFleet, focusStar, idle, route, supply } = props;
   const { map } = view;
 
   useEffect(() => {
@@ -127,6 +129,7 @@ export const Board = (props: BoardProps) => {
       grid(view, route),
       supplyContour(view, supply, owner),
       stars(view),
+      focusRing(view, focusStar),
       routeLine(view, selectedFleet, route),
       fleets(view, selectedFleet, idle),
     ];
@@ -141,7 +144,7 @@ export const Board = (props: BoardProps) => {
       app.ticker.remove(tick);
       for (const l of layers) l.node.destroy({ children: true });
     };
-  }, [app, root, view, selectedFleet, idle, route, supply]);
+  }, [app, root, view, selectedFleet, focusStar, idle, route, supply]);
 
   return (
     <div className="board" ref={host}>
