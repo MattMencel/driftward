@@ -144,7 +144,7 @@ export const OrdersScreen = ({
           </span>
         </header>
         <TurnTrack view={view} />
-        {production && allBudgets.length > 0 && (
+        {production && allBudgets.some((b) => b.output > 0) && (
           <ProductionBanner all={allBudgets} onGo={() => setTab('colonies')} />
         )}
 
