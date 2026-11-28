@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_COLOUR, PLAYER_SHAPE, SPECTRAL_COLOUR } from '../src/board/palette';
+import { CHIT_INK, PLAYER_COLOUR, PLAYER_SHAPE, SPECTRAL_COLOUR } from '../src/board/palette';
 
 type Vec = readonly [number, number, number];
 type Matrix = readonly [Vec, Vec, Vec];
@@ -74,6 +74,17 @@ describe('player palette', () => {
       }
     });
   }
+
+  it('keeps chit ink at 4.5:1 contrast or better on every player colour', () => {
+    const luminance = (colour: number) => {
+      const [r, g, b] = linear(colour);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ink = luminance(Number.parseInt(CHIT_INK.slice(1), 16));
+    for (const player of PLAYER_COLOUR) {
+      expect((luminance(player) + 0.05) / (ink + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it('keeps every player colour at least ΔE 10 from every star colour', () => {
     for (const player of PLAYER_COLOUR) {

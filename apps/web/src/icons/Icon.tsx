@@ -1,4 +1,5 @@
 import type { BatteryType, ShipType } from '@driftward/rules';
+import { CHIT_INK, PLAYER_CSS } from '../board/palette';
 import cruiser from './cruiser.svg';
 import defense from './defense.svg';
 import dreadnought from './dreadnought.svg';
@@ -38,31 +39,45 @@ const TITLES: Record<IconName, string> = {
   industry: 'Industry',
 };
 
-export const Icon = ({ name, colour }: { name: IconName; colour?: string }) => (
+const LABELS: Record<IconName, string> = {
+  scout: 'Scout',
+  transport: 'Transpt',
+  frigate: 'Frigate',
+  cruiser: 'Cruiser',
+  dreadnought: 'Dread',
+  defense: 'Battery',
+  heavy: 'Heavy',
+  fortress: 'Fortress',
+  shield: 'Shield',
+  industry: 'Industry',
+};
+
+export const Chit = ({ name, count, owner }: { name: IconName; count: number; owner: number }) => (
   <span
-    className="icon"
+    className="chit"
     role="img"
-    aria-label={TITLES[name]}
+    aria-label={`${count} ${TITLES[name]}`}
     title={TITLES[name]}
-    style={{ maskImage: `url(${JSON.stringify(ICONS[name])})`, color: colour }}
-  />
+    style={{ background: PLAYER_CSS[owner], color: CHIT_INK }}
+  >
+    <span className="chit-art" style={{ maskImage: `url(${JSON.stringify(ICONS[name])})` }} />
+    <span className="chit-count">{count}</span>
+    <span className="chit-label">{LABELS[name]}</span>
+  </span>
 );
 
-export const Counts = ({
+export const Chits = ({
   items,
-  colour,
+  owner,
 }: {
   items: readonly (readonly [IconName, number])[];
-  colour?: string;
+  owner: number;
 }) => (
-  <span className="ships">
+  <span className="chits">
     {items
       .filter(([, n]) => n > 0)
       .map(([name, n]) => (
-        <span key={name}>
-          <Icon name={name} colour={colour} />
-          <span className="num">{n}</span>
-        </span>
+        <Chit key={name} name={name} count={n} owner={owner} />
       ))}
   </span>
 );

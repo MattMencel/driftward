@@ -11,6 +11,7 @@
   --error: #ff8a80;
   --card: #141b2a;
   --card-ink: #3a4767;
+  --chit-band: #efe6cf;
   --sans: "IBM Plex Sans Condensed", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -86,27 +87,70 @@ select:focus {
   font-variant-numeric: tabular-nums;
 }
 
-.icon {
+.chits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.chit {
+  position: relative;
   display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: -0.2em;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    2px 2px 0 #000;
+}
+
+.chit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, rgba(0, 0, 0, 0.04) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+.chit-art {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 28px;
+  height: 28px;
   background-color: currentColor;
   mask-position: center;
   mask-repeat: no-repeat;
   mask-size: contain;
 }
 
-.ships {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
+.chit-count {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
 }
 
-.ships > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+.chit-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  background: var(--chit-band);
+  border-top: 1px solid currentColor;
+  font-weight: 700;
+  font-size: 9px;
+  line-height: 11px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .frame {
@@ -452,6 +496,10 @@ select:focus {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.system-card td.defences {
+  padding: 2px 0 6px 14px;
 }
 
 .system-card .note {

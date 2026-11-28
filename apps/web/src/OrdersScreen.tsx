@@ -29,7 +29,7 @@ import { PLAYER_CSS } from './board/palette';
 import { ColoniesPanel } from './ColoniesPanel';
 import { describe, orderText } from './describe';
 import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
-import { Counts } from './icons/Icon';
+import { Chits } from './icons/Icon';
 import { fleetOrder, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
 import { SystemCard } from './SystemCard';
@@ -202,7 +202,7 @@ export const OrdersScreen = ({
                       (sameHex(f.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space')}
                   </span>
                   <span>
-                    <Counts items={composition(f)} colour={PLAYER_CSS[view.player]} />
+                    <Chits items={composition(f)} owner={view.player} />
                     {carrying(f.ships, 'industry').length > 0
                       ? ` (${carrying(f.ships, 'industry').length} with Industry)`
                       : ''}

@@ -444,8 +444,12 @@ for the stars. Everything is procedural or flat vector. There's no hand-painted 
 - IBM Plex, self-hosted: Plex Sans Condensed for labels and text, Plex Mono for numbers.
 - Selecting a star pins a system card to the top of the side panel, styled like card stock, with a
   row per planet.
-- Flat single-colour SVG icons for ships and installations, tinted with the player's colour, used
-  in panels and cards. The map shows fleets by player shape, not by ship class.
+- Ships, installations and Industry appear as chits in panels and cards, after the cardboard
+  counters of 1970s wargames: a rounded square in the owner's colour, inked technical line art,
+  the count in the corner and the unit name in ink on a cream band, with a hard offset shadow.
+  Chit ink keeps at least 4.5:1 contrast on every player colour, and a test holds it there.
+- The line art is original to Driftward, single-colour SVG.
+- The map shows fleets by player shape, not by chit: a chit is unreadable at marker size.
 
 ## Deferred
 

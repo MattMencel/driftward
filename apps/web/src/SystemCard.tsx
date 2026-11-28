@@ -1,6 +1,7 @@
 import { type GameView, starById } from '@driftward/rules';
+import { Fragment } from 'react';
 import { HABITABILITY_COLOUR, PLAYER_CSS } from './board/palette';
-import { Counts } from './icons/Icon';
+import { Chits } from './icons/Icon';
 
 const HABITABILITY_NAME = {
   prime: 'Prime',
@@ -42,42 +43,53 @@ export const SystemCard = ({
             <tbody>
               {planets.map((p, i) => {
                 const colony = colonies.find((c) => c.planet === i);
+                const b = colony?.batteries;
+                const defended =
+                  colony &&
+                  ((b?.defense ?? 0) + (b?.heavy ?? 0) + (b?.fortress ?? 0) > 0 || colony.shield);
                 return (
-                  <tr key={i}>
-                    <td>
-                      <span
-                        className="pip"
-                        style={
-                          p.habitability === 'barren'
-                            ? { border: '1px solid #8090ad', boxSizing: 'border-box' }
-                            : { background: css(HABITABILITY_COLOUR[p.habitability]) }
-                        }
-                      />
-                      {HABITABILITY_NAME[p.habitability]}
-                      {p.rich ? <span className="muted"> · rich</span> : null}
-                    </td>
-                    <td className="num">cap {p.cap}</td>
-                    <td>
-                      {colony && (
-                        <span className="owner" style={{ color: PLAYER_CSS[colony.controller] }}>
-                          {view.players[colony.controller]!.name}
-                          {colony.lastSeen < view.turn && (
-                            <span className="muted num">T{colony.lastSeen}</span>
-                          )}
-                          {(colony.batteries || colony.shield) && (
-                            <Counts
-                              items={[
-                                ['defense', colony.batteries?.defense ?? 0],
-                                ['heavy', colony.batteries?.heavy ?? 0],
-                                ['fortress', colony.batteries?.fortress ?? 0],
-                                ['shield', colony.shield ? 1 : 0],
-                              ]}
-                            />
-                          )}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                  <Fragment key={i}>
+                    <tr>
+                      <td>
+                        <span
+                          className="pip"
+                          style={
+                            p.habitability === 'barren'
+                              ? { border: '1px solid #8090ad', boxSizing: 'border-box' }
+                              : { background: css(HABITABILITY_COLOUR[p.habitability]) }
+                          }
+                        />
+                        {HABITABILITY_NAME[p.habitability]}
+                        {p.rich ? <span className="muted"> · rich</span> : null}
+                      </td>
+                      <td className="num">cap {p.cap}</td>
+                      <td>
+                        {colony && (
+                          <span className="owner" style={{ color: PLAYER_CSS[colony.controller] }}>
+                            {view.players[colony.controller]!.name}
+                            {colony.lastSeen < view.turn && (
+                              <span className="muted num">T{colony.lastSeen}</span>
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                    {colony && defended && (
+                      <tr>
+                        <td colSpan={3} className="defences">
+                          <Chits
+                            owner={colony.controller}
+                            items={[
+                              ['defense', colony.batteries?.defense ?? 0],
+                              ['heavy', colony.batteries?.heavy ?? 0],
+                              ['fortress', colony.batteries?.fortress ?? 0],
+                              ['shield', colony.shield ? 1 : 0],
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

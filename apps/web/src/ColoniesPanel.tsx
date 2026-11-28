@@ -11,8 +11,7 @@ import {
   starById,
   UNIT_TECH,
 } from '@driftward/rules';
-import { PLAYER_CSS } from './board/palette';
-import { Counts } from './icons/Icon';
+import { Chits } from './icons/Icon';
 import { without } from './orderList';
 import { ResearchPayments } from './ResearchPanel';
 
@@ -93,7 +92,7 @@ export const ColoniesPanel = ({
                 </span>
               </div>
               <div className="row muted">
-                <Counts
+                <Chits
                   items={[
                     ['industry', c.industry ?? 0],
                     ['defense', c.batteries?.defense ?? 0],
@@ -101,7 +100,7 @@ export const ColoniesPanel = ({
                     ['fortress', c.batteries?.fortress ?? 0],
                     ['shield', c.shield ? 1 : 0],
                   ]}
-                  colour={PLAYER_CSS[view.player]}
+                  owner={view.player}
                 />
               </div>
               {production && (
