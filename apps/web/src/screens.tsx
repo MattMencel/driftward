@@ -53,12 +53,13 @@ export const Setup = ({
   return (
     <div className="screen">
       <h1>DRIFTWARD</h1>
+      <p className="subtitle">Colonize the unknown</p>
       {canResume && (
         <button type="button" className="primary" onClick={onResume}>
           Resume saved game
         </button>
       )}
-      <div className="setup">
+      <div className="setup frame">
         <label>
           Players
           <select

@@ -7,6 +7,8 @@ let glow: Texture | null = null;
 
 export const GLOW_RADIUS = 64;
 
+export const LABEL_FONT = '"IBM Plex Sans Condensed", system-ui, sans-serif';
+
 export const glowTexture = (): Texture => {
   if (glow) return glow;
   const canvas = document.createElement('canvas');
@@ -32,7 +34,7 @@ export const glowTexture = (): Texture => {
 export const label = (text: string, fill: number, x: number, y: number, size = 7, anchorY = 0) => {
   const t = new Text({
     text,
-    style: { fill, fontSize: size * 4, fontFamily: 'system-ui, sans-serif' },
+    style: { fill, fontSize: size * 4, fontFamily: LABEL_FONT },
   });
   t.scale.set(0.25);
   t.anchor.set(0.5, anchorY);

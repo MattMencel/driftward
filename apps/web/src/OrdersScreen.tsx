@@ -29,8 +29,10 @@ import { PLAYER_CSS } from './board/palette';
 import { ColoniesPanel } from './ColoniesPanel';
 import { describe, orderText } from './describe';
 import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
+import { Counts } from './icons/Icon';
 import { fleetOrder, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
+import { SystemCard } from './SystemCard';
 import type { Session } from './session';
 
 const SHIP_TYPES: ShipType[] = ['scout', 'frigate', 'cruiser', 'dreadnought', 'transport'];
@@ -71,6 +73,7 @@ export const OrdersScreen = ({
   const view = useMemo(() => viewFor(session.state, session.current), [session]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [sending, setSending] = useState<Partial<Record<ShipType, number>>>({});
 
   const own = ownFleets(view);
@@ -106,6 +109,7 @@ export const OrdersScreen = ({
 
   const onHex = (hex: Hex) => {
     const star = starAt(view.map, hex);
+    setSelectedStar(star?.id ?? null);
     if (fleet && canOrder(fleet) && star && !sameHex(star.hex, fleet.hex)) {
       const ships = shipsToSend(fleet);
       const move: MoveOrder = {
@@ -167,6 +171,10 @@ export const OrdersScreen = ({
           </span>
         </header>
 
+        {selectedStar && (
+          <SystemCard view={view} star={selectedStar} onClose={() => setSelectedStar(null)} />
+        )}
+
         {log.length > 0 && (
           <section>
             <h3>Last turn</h3>
@@ -194,9 +202,7 @@ export const OrdersScreen = ({
                       (sameHex(f.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space')}
                   </span>
                   <span>
-                    {composition(f)
-                      .map(([t, n]) => `${n} ${t}`)
-                      .join(', ')}
+                    <Counts items={composition(f)} colour={PLAYER_CSS[view.player]} />
                     {carrying(f.ships, 'industry').length > 0
                       ? ` (${carrying(f.ships, 'industry').length} with Industry)`
                       : ''}

@@ -11,6 +11,8 @@ import {
   starById,
   UNIT_TECH,
 } from '@driftward/rules';
+import { PLAYER_CSS } from './board/palette';
+import { Counts } from './icons/Icon';
 import { without } from './orderList';
 import { ResearchPayments } from './ResearchPanel';
 
@@ -84,13 +86,23 @@ export const ColoniesPanel = ({
               <div className="row">
                 <strong>{starById(view.map, c.star).name}</strong>
                 <span className="muted">
-                  {planet.habitability} · pop {c.population}/{populationCap(view.research, planet)}{' '}
-                  · industry {c.industry}
-                  {c.batteries
-                    ? ` · batteries ${c.batteries.defense}/${c.batteries.heavy}/${c.batteries.fortress}`
-                    : ''}
-                  {c.shield ? ' · shield' : ''}
+                  {planet.habitability} · pop{' '}
+                  <span className="num">
+                    {c.population}/{populationCap(view.research, planet)}
+                  </span>
                 </span>
+              </div>
+              <div className="row muted">
+                <Counts
+                  items={[
+                    ['industry', c.industry ?? 0],
+                    ['defense', c.batteries?.defense ?? 0],
+                    ['heavy', c.batteries?.heavy ?? 0],
+                    ['fortress', c.batteries?.fortress ?? 0],
+                    ['shield', c.shield ? 1 : 0],
+                  ]}
+                  colour={PLAYER_CSS[view.player]}
+                />
               </div>
               {production && (
                 <>

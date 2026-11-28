@@ -3,6 +3,7 @@ import { Application, Container } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
 import { pixelToHex } from '../hexmath';
 import { backdrop, mapBounds } from './backdrop';
+import { LABEL_FONT } from './draw';
 import { fleets, routeLine } from './fleets';
 import { grid, supplyContour } from './grid';
 import type { Layer } from './layer';
@@ -43,6 +44,8 @@ export const Board = (props: BoardProps) => {
     let ready = false;
     const pixi = new Application();
     (async () => {
+      await document.fonts.load(`28px ${LABEL_FONT}`).catch(() => []);
+      if (destroyed) return;
       await pixi.init({
         resizeTo: host.current!,
         background: INK.bg,
