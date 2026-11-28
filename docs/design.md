@@ -276,6 +276,9 @@ Starting numbers, to be tuned in playtesting:
 - Fire Control applies to warships only, not batteries. Hardened Hulls protect ships only, not
   batteries, and don't work against a shooter who has Fire Control.
 - Research is private: players see only their own technologies.
+- Checked in simulation: a player who puts half its Output into one track reaches that track's top
+  tier around turn 28 (Drives, Industry) or 32 (Arms) of a Standard game. Players who spread their
+  research rarely get there, which is intended.
 
 - **Two costs.** A technology has a one-time research cost. A ship or defense technology grants
   the ability to build that unit, and every unit built afterwards has its own price.
@@ -380,8 +383,10 @@ eliminates every rival wins immediately.
 **Alternative victory (setup option).** Setup can add a sudden-death goal: the first player to
 control a set number of Prime worlds, or to reach a set total population, wins at the end of that
 turn. If several players reach it in the same turn, the one furthest past it wins, then the higher
-score. Starting targets, tuned in playtesting: 8 / 7 / 6 Prime worlds, or 250 / 220 / 200 total
-population, for 2 / 3 / 4 players. Setup can change the target.
+score. Default targets: 4 / 5 / 5 Prime worlds, or 150 / 160 / 160 total population, for 2 / 3 / 4
+players, so that roughly a fifth to two-fifths of Standard games end on the goal in simulation. More
+players means more chances to reach it, so the targets barely rise with player count. Setup can
+change the target.
 
 A player controls a planet if they have a colony on it, have conquered a colony on it, or hold an
 unoccupied planet with a warship in its system.

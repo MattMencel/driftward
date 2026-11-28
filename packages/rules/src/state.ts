@@ -129,8 +129,8 @@ export interface VictoryGoal {
 export const DEFAULT_GOAL_TARGETS: Readonly<
   Record<VictoryGoal['kind'], Readonly<Record<PlayerCount, number>>>
 > = {
-  prime: { 2: 8, 3: 7, 4: 6 },
-  population: { 2: 250, 3: 220, 4: 200 },
+  prime: { 2: 4, 3: 5, 4: 5 },
+  population: { 2: 150, 3: 160, 4: 160 },
 };
 
 export interface GameState {
