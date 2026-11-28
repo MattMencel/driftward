@@ -11,7 +11,7 @@ import scout from './scout.svg';
 import shield from './shield.svg';
 import transport from './transport.svg';
 
-export type IconName = ShipType | BatteryType | 'shield' | 'industry';
+export type IconName = ShipType | BatteryType | 'shield' | 'industry' | 'freight';
 
 const ICONS: Record<IconName, string> = {
   scout,
@@ -24,6 +24,7 @@ const ICONS: Record<IconName, string> = {
   fortress,
   shield,
   industry,
+  freight: transport,
 };
 
 const TITLES: Record<IconName, string> = {
@@ -37,6 +38,7 @@ const TITLES: Record<IconName, string> = {
   fortress: 'Fortress',
   shield: 'Planetary Shield',
   industry: 'Industry',
+  freight: 'Industry Transport',
 };
 
 const LABELS: Record<IconName, string> = {
@@ -50,6 +52,7 @@ const LABELS: Record<IconName, string> = {
   fortress: 'Fortress',
   shield: 'Shield',
   industry: 'Industry',
+  freight: 'Freight',
 };
 
 export const Chit = ({ name, count, owner }: { name: IconName; count: number; owner: number }) => (

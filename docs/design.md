@@ -450,6 +450,17 @@ for the stars. Everything is procedural or flat vector. There's no hand-painted 
   Chit ink keeps at least 4.5:1 contrast on every player colour, and a test holds it there.
 - The line art is original to Driftward, single-colour SVG.
 - The map shows fleets by player shape, not by chit: a chit is unreadable at marker size.
+- Every screen shares one set of cardboard controls. Buttons are die-cut card with the chits'
+  offset shadow and press flat to cream when chosen. Small choices are segmented button rows.
+  Counts are −/+ steppers on a cream strip that also take typed numbers, and research payments
+  add +5, +10 and Max.
+- The orders panel pins the system card and the selected fleet at the top, with Fleets, Colonies,
+  Research and Log tabs below. A sticky footer shows the order count with any errors and End
+  turn, and opens the list of this turn's orders.
+- A fleet splits only by moving part of it: Split off turns its chits into steppers, and the next
+  star clicked moves just those ships.
+- Colonies build from a tray of chits: clicking one adds a unit, and a budget bar turns red when
+  the spend passes Output.
 
 ## Deferred
 

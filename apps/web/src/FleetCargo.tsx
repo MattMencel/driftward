@@ -9,6 +9,7 @@ import {
   type Star,
   type UnloadOrder,
 } from '@driftward/rules';
+import { Stepper } from './controls';
 
 const sameHex = (a: Fleet['hex'], b: Fleet['hex']) => a.q === b.q && a.r === b.r;
 
@@ -41,20 +42,18 @@ export const MergeControls = ({
     const rest = orders.filter((o) => o !== merge);
     setOrders(next.length > 0 ? [...rest, { type: 'merge', fleets: [fleet.id, ...next] }] : rest);
   };
-  return (
-    <div className="split">
-      {others.map((f) => (
-        <button
-          type="button"
-          key={f.id}
-          className={joined.includes(f.id) ? 'primary' : ''}
-          onClick={() => toggle(f.id)}
-        >
-          {joined.includes(f.id) ? `Cancel merging ${f.id}` : `Merge ${f.id} into ${fleet.id}`}
-        </button>
-      ))}
-    </div>
-  );
+  return others.map((f) => (
+    <button
+      type="button"
+      key={f.id}
+      className={joined.includes(f.id) ? 'on' : ''}
+      aria-pressed={joined.includes(f.id)}
+      title={`Merge ${f.id} into ${fleet.id}`}
+      onClick={() => toggle(f.id)}
+    >
+      Merge {f.id}
+    </button>
+  ));
 };
 
 export const IndustryUnload = ({
@@ -78,9 +77,9 @@ export const IndustryUnload = ({
   const unload = unloadOf(orders, fleet.id, 'industry');
   return (
     <div className="unload">
-      <p>
-        Unload Industry at {star.name} ({freight} carried):
-      </p>
+      <span className="label">
+        Unload Industry at {star.name} · {freight} aboard
+      </span>
       {colonies.map((c) => {
         const active = unload?.target.planet === c.planet;
         const room = industryCap(view.research, c.population ?? 0) - (c.industry ?? 0);
@@ -89,13 +88,11 @@ export const IndustryUnload = ({
             <span>
               planet {c.planet + 1} · industry {c.industry} · room {room}
             </span>
-            <input
-              type="number"
-              min={0}
+            <Stepper
+              label={`Industry for planet ${c.planet + 1}`}
               max={Math.min(freight, room)}
               value={active ? unload.count : 0}
-              onChange={(e) => {
-                const count = Number(e.target.value);
+              onChange={(count) => {
                 const rest = withoutUnload(orders, fleet.id, 'industry');
                 setOrders(
                   count > 0

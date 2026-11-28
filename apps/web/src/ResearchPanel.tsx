@@ -9,6 +9,9 @@ import {
   type TechId,
   type Track,
 } from '@driftward/rules';
+import { Stepper } from './controls';
+
+const QUICK = [5, 10] as const;
 
 const TRACKS: Track[] = ['drives', 'arms', 'industry'];
 
@@ -20,7 +23,6 @@ export const openTechs = (view: GameView): TechId[] =>
 
 export const ResearchPanel = ({ view, orders }: { view: GameView; orders: readonly Order[] }) => (
   <section>
-    <h3>Research</h3>
     {TRACKS.map((track) => (
       <div key={track} className="track">
         <div className="muted">{track}</div>
@@ -76,40 +78,52 @@ export const ResearchPayments = ({
     onChange(next);
   };
   const choices = openTechs(view).filter((id) => research[id] === undefined);
+  const owed = (id: TechId) => remainingCost(view.research, id) - paidThisPhase(orders, id);
   return (
-    <div className="split">
+    <div className="payments">
+      <span className="label">Research</span>
       {(Object.keys(research) as TechId[]).map((id) => (
-        <label key={id}>
-          {TECHS[id].name}
-          <input
-            type="number"
-            min={0}
-            value={research[id] ?? 0}
-            onChange={(e) => set(id, Number(e.target.value))}
-          />
-        </label>
-      ))}
-      {choices.length > 0 && left > 0 && (
-        <label>
-          research
-          <select
-            value=""
-            onChange={(e) => {
-              const id = e.target.value as TechId;
-              const owed = remainingCost(view.research, id) - paidThisPhase(orders, id);
-              set(id, Math.max(0, Math.min(owed, left)));
-            }}
-          >
-            <option value="" disabled>
-              add…
-            </option>
-            {choices.map((id) => (
-              <option key={id} value={id}>
-                {TECHS[id].name} ({remainingCost(view.research, id)})
-              </option>
+        <div key={id} className="row">
+          <span>{TECHS[id].name}</span>
+          <span className="quick">
+            <Stepper
+              label={`points to ${TECHS[id].name}`}
+              value={research[id] ?? 0}
+              max={(research[id] ?? 0) + Math.min(owed(id), Math.max(0, left))}
+              onChange={(n) => set(id, n)}
+            />
+            {QUICK.map((step) => (
+              <button
+                type="button"
+                key={step}
+                disabled={Math.min(owed(id), left) <= 0}
+                onClick={() => set(id, (research[id] ?? 0) + Math.min(step, owed(id), left))}
+              >
+                +{step}
+              </button>
             ))}
-          </select>
-        </label>
+            <button
+              type="button"
+              disabled={Math.min(owed(id), left) <= 0}
+              onClick={() => set(id, (research[id] ?? 0) + Math.min(owed(id), left))}
+            >
+              Max
+            </button>
+          </span>
+        </div>
+      ))}
+      {left > 0 && choices.length > 0 && (
+        <div className="seg">
+          {choices.map((id) => (
+            <button
+              type="button"
+              key={id}
+              onClick={() => set(id, Math.max(0, Math.min(owed(id), left)))}
+            >
+              + {TECHS[id].name} <span className="muted">{remainingCost(view.research, id)}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

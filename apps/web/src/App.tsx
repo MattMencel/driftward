@@ -14,7 +14,7 @@ export const App = () => {
   if (!session) {
     return (
       <Setup
-        canResume={saved !== null}
+        saved={saved?.state ?? null}
         onResume={() =>
           saved && setSession(saved.phase === 'orders' ? { ...saved, phase: 'handoff' } : saved)
         }

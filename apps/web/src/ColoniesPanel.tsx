@@ -11,7 +11,7 @@ import {
   starById,
   UNIT_TECH,
 } from '@driftward/rules';
-import { Chits } from './icons/Icon';
+import { Chit, Chits } from './icons/Icon';
 import { without } from './orderList';
 import { ResearchPayments } from './ResearchPanel';
 
@@ -29,12 +29,6 @@ const BUILD_ITEMS: BuildItem[] = [
   'shield',
 ];
 
-const LABELS: Partial<Record<BuildItem, string>> = {
-  freight: 'industry transport',
-  defense: 'defense battery',
-  heavy: 'heavy battery',
-};
-
 export const ColoniesPanel = ({
   view,
   orders,
@@ -46,10 +40,15 @@ export const ColoniesPanel = ({
 }) => {
   const production = isProductionTurn(view.turn, view.lastTurn);
   const unlocked = researchAfter(view, orders);
-  if (!view.colonies.some((c) => c.controller === view.player)) return null;
+  if (!view.colonies.some((c) => c.controller === view.player)) {
+    return (
+      <section>
+        <p className="muted">No colonies yet. Unload colonists at a planet to found one.</p>
+      </section>
+    );
+  }
   return (
     <section>
-      <h3>Colonies</h3>
       {view.colonies
         .filter((c) => c.controller === view.player)
         .map((c) => {
@@ -103,25 +102,45 @@ export const ColoniesPanel = ({
                   owner={view.player}
                 />
               </div>
-              {production && (
+              {production ? (
                 <>
-                  <div className="muted">
+                  <div className="budget">
                     Output {projection.output} · spent {spent} · left {projection.output - spent}
+                    <div className={spent > projection.output ? 'bar over' : 'bar'}>
+                      <i
+                        style={{
+                          width: `${Math.min(100, (spent / Math.max(1, projection.output)) * 100)}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="split">
-                    {buildable.map((k) => (
-                      <label key={k}>
-                        {LABELS[k] ?? k} ({PRICES[k]})
-                        <input
-                          type="number"
-                          min={0}
-                          value={items[k] ?? 0}
-                          onChange={(e) =>
-                            setBuild({ ...items, [k]: Number(e.target.value) }, research)
-                          }
-                        />
-                      </label>
-                    ))}
+                  <div className="tray">
+                    {buildable.map((k) => {
+                      const n = items[k] ?? 0;
+                      return (
+                        <span key={k} className={n === 0 ? 'slot zero' : 'slot'}>
+                          <button
+                            type="button"
+                            className="slot-add"
+                            aria-label={`Build one more ${k}, cost ${PRICES[k]}`}
+                            onClick={() => setBuild({ ...items, [k]: n + 1 }, research)}
+                          >
+                            <Chit name={k} count={n} owner={view.player} />
+                          </button>
+                          {n > 0 && (
+                            <button
+                              type="button"
+                              className="slot-remove"
+                              aria-label={`Build one fewer ${k}`}
+                              onClick={() => setBuild({ ...items, [k]: n - 1 }, research)}
+                            >
+                              −
+                            </button>
+                          )}
+                          <span className="slot-price">{PRICES[k]}</span>
+                        </span>
+                      );
+                    })}
                   </div>
                   <ResearchPayments
                     view={view}
@@ -131,6 +150,8 @@ export const ColoniesPanel = ({
                     onChange={(paying) => setBuild(items, paying)}
                   />
                 </>
+              ) : (
+                <p className="note">Building opens on production turns.</p>
               )}
             </div>
           );

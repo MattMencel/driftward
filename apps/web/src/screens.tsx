@@ -4,8 +4,9 @@ import {
   type PlayerCount,
   type VictoryGoal,
 } from '@driftward/rules';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { PLAYER_CSS } from './board/palette';
+import { PlayerMark, Segmented, Stepper } from './controls';
 
 const PRESETS = [
   { label: 'Short', turns: 24 },
@@ -21,9 +22,11 @@ export interface SetupChoice {
   goal: VictoryGoal | null;
 }
 
+const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
+
 const GOAL_LABEL: Record<VictoryGoal['kind'], string> = {
   prime: 'Prime worlds',
-  population: 'Total population',
+  population: 'Population',
 };
 
 const REASON: Record<NonNullable<GameState['result']>['reason'], string> = {
@@ -34,11 +37,11 @@ const REASON: Record<NonNullable<GameState['result']>['reason'], string> = {
 
 export const Setup = ({
   onStart,
-  canResume,
+  saved,
   onResume,
 }: {
   onStart: (c: SetupChoice) => void;
-  canResume: boolean;
+  saved: GameState | null;
   onResume: () => void;
 }) => {
   const [players, setPlayers] = useState<PlayerCount>(2);
@@ -54,80 +57,102 @@ export const Setup = ({
     <div className="screen">
       <h1>DRIFTWARD</h1>
       <p className="subtitle">Colonize the unknown</p>
-      {canResume && (
-        <button type="button" className="primary" onClick={onResume}>
-          Resume saved game
-        </button>
+      {saved && (
+        <div className="resume card">
+          <div>
+            <strong>Saved game</strong>
+            <small>
+              Turn {saved.turn} of {saved.lastTurn} ·{' '}
+              {saved.players.map((p) => p.name).join(' vs ')}
+            </small>
+          </div>
+          <button type="button" onClick={onResume}>
+            Resume
+          </button>
+        </div>
       )}
       <div className="setup frame">
-        <label>
-          Players
-          <select
+        <div className="field">
+          <span className="label">Players</span>
+          <Segmented
+            label="Players"
+            full
             value={players}
-            onChange={(e) => setPlayers(Number(e.target.value) as PlayerCount)}
-          >
-            <option value={2}>2</option>
-            <option value={3}>3</option>
-            <option value={4}>4</option>
-          </select>
-        </label>
-        <label>
-          Length
-          <select value={lastTurn} onChange={(e) => setLastTurn(Number(e.target.value))}>
-            {PRESETS.map((p) => (
-              <option key={p.turns} value={p.turns}>
-                {p.label} ({p.turns} turns)
-              </option>
-            ))}
-          </select>
-        </label>
-        {Array.from({ length: players }, (_, i) => (
-          <label key={i}>
-            <span style={{ color: PLAYER_CSS[i] }}>Player {i + 1}</span>
-            <input
-              value={names[i]}
-              placeholder={`Player ${i + 1}`}
-              onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
-            />
-          </label>
-        ))}
-        <label>
-          Victory
-          <select
-            value={goalKind}
-            onChange={(e) => {
-              setGoalKind(e.target.value as VictoryGoal['kind'] | 'none');
+            options={PLAYER_COUNTS.map((n) => [n, String(n)] as const)}
+            onChange={(n) => {
+              setPlayers(n);
               setTarget(null);
             }}
-          >
-            <option value="none">Score at the end</option>
-            <option value="prime">First to {GOAL_LABEL.prime}</option>
-            <option value="population">First to {GOAL_LABEL.population}</option>
-          </select>
-        </label>
-        {goalKind !== 'none' && (
+          />
+        </div>
+        <div className="field">
+          <span className="label">Length</span>
+          <Segmented
+            label="Length"
+            full
+            value={lastTurn}
+            options={PRESETS.map((p) => [p.turns, `${p.label} · ${p.turns}`] as const)}
+            onChange={setLastTurn}
+          />
+        </div>
+        <div className="field">
+          <span className="label">Commanders</span>
+          <div className="commanders">
+            {Array.from({ length: players }, (_, i) => (
+              <label
+                key={i}
+                className="commander card"
+                style={{ '--pc': PLAYER_CSS[i] } as CSSProperties}
+              >
+                <PlayerMark player={i} size={18} />
+                <input
+                  value={names[i]}
+                  placeholder={`Player ${i + 1}`}
+                  aria-label={`Player ${i + 1} name`}
+                  onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span className="label">Victory</span>
+          <Segmented
+            label="Victory"
+            full
+            value={goalKind}
+            options={[
+              ['none', 'Score at end'],
+              ['prime', GOAL_LABEL.prime],
+              ['population', GOAL_LABEL.population],
+            ]}
+            onChange={(k) => {
+              setGoalKind(k);
+              setTarget(null);
+            }}
+          />
+          {goalTarget !== null && (
+            <div className="target">
+              First to reach
+              <Stepper label="Victory target" min={1} value={goalTarget} onChange={setTarget} />
+            </div>
+          )}
+        </div>
+        <details className="advanced">
+          <summary>Advanced</summary>
           <label>
-            Target
+            Seed
             <input
               type="number"
-              min={1}
-              value={goalTarget ?? ''}
-              onChange={(e) => setTarget(Math.max(1, Number(e.target.value) || 1))}
+              value={seed}
+              onChange={(e) => setSeed(Number(e.target.value) || 1)}
             />
           </label>
-        )}
-        <label>
-          Seed
-          <input
-            type="number"
-            value={seed}
-            onChange={(e) => setSeed(Number(e.target.value) || 1)}
-          />
-        </label>
+        </details>
       </div>
       <button
         type="button"
-        className="primary"
+        className="primary go"
         onClick={() =>
           onStart({
             players,
@@ -157,6 +182,7 @@ export const Handoff = ({
     <p className="muted">
       Turn {state.turn} of {state.lastTurn}
     </p>
+    <PlayerMark player={player} size={40} />
     <h2 style={{ color: PLAYER_CSS[player] }}>Pass to {state.players[player]!.name}</h2>
     <p className="muted">Everyone else, look away.</p>
     <button type="button" className="primary" onClick={onReady}>
@@ -176,7 +202,7 @@ export const GameOver = ({ state, onNew }: { state: GameState; onNew: () => void
           {state.players.map((p) => (
             <tr key={p.id}>
               <td style={{ color: PLAYER_CSS[p.id] }}>
-                {p.name}
+                <PlayerMark player={p.id} /> {p.name}
                 {result.winners.includes(p.id) ? ' 🏆' : ''}
               </td>
               <td>{result.scores[p.id]} VP</td>
