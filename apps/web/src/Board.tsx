@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import {
+  hexKey,
   rectangle,
-  systemPlanets,
-  type DeckState,
-  type GalaxyMap,
+  type GameView,
   type Habitability,
   type Hex,
   type Spectral,
 } from '@driftward/rules';
-
-const SIZE = 18;
-const SQRT3 = Math.sqrt(3);
+import { PLAYER_COLOUR, SIZE, centre, corners, pixelToHex } from './hexmath';
 
 const SPECTRAL_COLOUR: Record<Spectral, number> = {
   B: 0x8fb4ff,
@@ -28,85 +25,114 @@ const HABITABILITY_CODE: Record<Habitability, string> = {
   barren: 'B',
 };
 
-const PLAYER_COLOUR = [0x4fc3f7, 0xef5350, 0x66bb6a, 0xffca28];
+export interface BoardProps {
+  view: GameView;
+  selectedFleet: string | null;
+  route: readonly Hex[];
+  supply: readonly Hex[];
+  onHex: (hex: Hex) => void;
+}
 
-const centre = (h: Hex) => ({ x: SIZE * SQRT3 * (h.q + h.r / 2), y: SIZE * 1.5 * h.r });
-
-const corners = (h: Hex): number[] => {
-  const c = centre(h);
-  const points: number[] = [];
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 180) * (60 * i - 30);
-    points.push(c.x + SIZE * Math.cos(angle), c.y + SIZE * Math.sin(angle));
-  }
-  return points;
-};
-
-const label = (text: string, fill: number, x: number, y: number): Text => {
-  const t = new Text({ text, style: { fill, fontSize: 9, fontFamily: 'system-ui, sans-serif' } });
+const label = (text: string, fill: number, x: number, y: number, size = 9): Text => {
+  const t = new Text({
+    text,
+    style: { fill, fontSize: size, fontFamily: 'system-ui, sans-serif' },
+  });
   t.anchor.set(0.5, 0);
   t.position.set(x, y);
   return t;
 };
 
-const draw = (map: GalaxyMap, decks: DeckState, onExplore: (id: string) => void): Container => {
+const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => {
   const world = new Container();
 
+  const supplyLayer = new Graphics();
+  for (const h of supply) supplyLayer.poly(corners(h));
+  if (supply.length > 0) supplyLayer.fill({ color: 0x2e7d32, alpha: 0.12 });
+  world.addChild(supplyLayer);
+
   const nebulae = new Graphics();
-  for (const h of map.nebulae.flat()) nebulae.poly(corners(h));
+  for (const h of view.map.nebulae.flat()) nebulae.poly(corners(h));
   nebulae.fill({ color: 0x6a3d9a, alpha: 0.35 });
   world.addChild(nebulae);
 
   const grid = new Graphics();
-  for (const h of rectangle(map.cols, map.rows)) grid.poly(corners(h));
+  for (const h of rectangle(view.map.cols, view.map.rows)) grid.poly(corners(h));
   grid.stroke({ width: 1, color: 0x1e2740 });
   world.addChild(grid);
 
   const entries = new Graphics();
-  map.entries.forEach((h, i) => {
-    entries.poly(corners(h)).stroke({ width: 3, color: PLAYER_COLOUR[i] ?? 0xffffff });
-  });
+  view.players.forEach((p) =>
+    entries.poly(corners(p.entry)).stroke({ width: 3, color: PLAYER_COLOUR[p.id] ?? 0xffffff }),
+  );
   world.addChild(entries);
 
-  for (const s of map.stars) {
+  const stars = new Graphics();
+  const labels = new Container();
+  for (const s of view.map.stars) {
     const c = centre(s.hex);
     const colour = SPECTRAL_COLOUR[s.spectral];
-    const planets = systemPlanets(decks, s.id);
-    const star = new Container();
-    const g = new Graphics();
-    g.poly(corners(s.hex)).fill({ color: 0x000000, alpha: 0.001 });
-    if (planets) g.poly(corners(s.hex)).stroke({ width: 1.5, color: colour, alpha: 0.6 });
-    g.circle(c.x, c.y, SIZE * 0.55).fill({ color: colour, alpha: 0.18 });
-    g.circle(c.x, c.y, SIZE * 0.28).fill({ color: colour });
-    star.addChild(g, label(s.name, 0x9aa7c2, c.x, c.y + SIZE * 0.45));
+    const planets = view.systems[s.id];
+    stars.circle(c.x, c.y, SIZE * 0.55).fill({ color: colour, alpha: 0.18 });
+    stars.circle(c.x, c.y, SIZE * 0.28).fill({ color: colour });
+    for (const colony of view.colonies.filter((col) => col.star === s.id)) {
+      stars
+        .circle(c.x, c.y, SIZE * 0.45)
+        .stroke({ width: 2, color: PLAYER_COLOUR[colony.owner] ?? 0xffffff });
+    }
+    labels.addChild(label(s.name, planets ? 0xc7d2e6 : 0x6f7c96, c.x, c.y + SIZE * 0.45));
     if (planets) {
       const text =
         planets.length === 0
           ? 'empty'
-          : planets.map((p) => `${HABITABILITY_CODE[p.habitability]}${p.cap}${p.rich ? '★' : ''}`).join(' ');
-      star.addChild(label(text, 0xe6edf7, c.x, c.y + SIZE * 0.95));
-    } else {
-      star.eventMode = 'static';
-      star.cursor = 'pointer';
-      star.on('pointertap', () => onExplore(s.id));
+          : planets
+              .map((p) => `${HABITABILITY_CODE[p.habitability]}${p.cap}${p.rich ? '★' : ''}`)
+              .join(' ');
+      labels.addChild(label(text, 0xe6edf7, c.x, c.y + SIZE * 0.95, 8));
     }
-    world.addChild(star);
   }
+  world.addChild(stars, labels);
+
+  if (route.length > 0) {
+    const fleet = view.fleets.find((f) => f.id === selectedFleet);
+    if (fleet) {
+      const line = new Graphics();
+      const start = centre(fleet.hex);
+      line.moveTo(start.x, start.y);
+      for (const h of route) {
+        const p = centre(h);
+        line.lineTo(p.x, p.y);
+      }
+      line.stroke({ width: 2, color: PLAYER_COLOUR[fleet.owner] ?? 0xffffff, alpha: 0.8 });
+      world.addChild(line);
+    }
+  }
+
+  const byHex = new Map<string, typeof view.fleets>();
+  for (const f of view.fleets) byHex.set(hexKey(f.hex), [...(byHex.get(hexKey(f.hex)) ?? []), f]);
+  const fleets = new Graphics();
+  const counts = new Container();
+  for (const group of byHex.values()) {
+    group.forEach((f, i) => {
+      const c = centre(f.hex);
+      const x = c.x + SIZE * 0.5 - i * 7;
+      const y = c.y - SIZE * 0.55;
+      const colour = PLAYER_COLOUR[f.owner] ?? 0xffffff;
+      fleets.poly([x, y - 6, x + 6, y + 5, x - 6, y + 5]).fill({ color: colour });
+      if (f.id === selectedFleet) fleets.circle(x, y, 10).stroke({ width: 2, color: 0xffffff });
+      counts.addChild(label(String(f.ships.length), 0xffffff, x + 9, y - 6, 8));
+    });
+  }
+  world.addChild(fleets, counts);
 
   return world;
 };
 
-export const Board = ({
-  map,
-  decks,
-  onExplore,
-}: {
-  map: GalaxyMap;
-  decks: DeckState;
-  onExplore: (id: string) => void;
-}) => {
+export const Board = (props: BoardProps) => {
   const host = useRef<HTMLDivElement>(null);
   const [app, setApp] = useState<Application | null>(null);
+  const onHex = useRef(props.onHex);
+  onHex.current = props.onHex;
 
   useEffect(() => {
     let destroyed = false;
@@ -137,8 +163,15 @@ export const Board = ({
 
   useEffect(() => {
     if (!app) return;
-    const world = draw(map, decks, onExplore);
+    const world = draw(props);
     app.stage.addChild(world);
+    app.stage.eventMode = 'static';
+    app.stage.hitArea = app.screen;
+    const tap = (e: { global: { x: number; y: number } }) => {
+      const local = world.toLocal(e.global);
+      onHex.current(pixelToHex(local.x, local.y));
+    };
+    app.stage.on('pointertap', tap);
     const fit = () => {
       world.scale.set(1);
       const bounds = world.getLocalBounds();
@@ -153,10 +186,12 @@ export const Board = ({
     fit();
     app.renderer.on('resize', fit);
     return () => {
+      if (!app.renderer) return;
+      app.stage.off('pointertap', tap);
       app.renderer.off('resize', fit);
       world.destroy({ children: true });
     };
-  }, [app, map, decks, onExplore]);
+  }, [app, props.view, props.selectedFleet, props.route, props.supply]);
 
   return <div className="board" ref={host} />;
 };
