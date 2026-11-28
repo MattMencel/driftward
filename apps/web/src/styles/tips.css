@@ -1,0 +1,40 @@
+.techs li {
+  position: relative;
+}
+
+.tip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: none;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  text-align: left;
+  pointer-events: none;
+}
+
+.techs li:hover > .tip {
+  display: grid;
+}
+
+.tip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tip.inline {
+  position: static;
+  display: grid;
+  margin: 6px 0 0;
+  box-shadow: none;
+}

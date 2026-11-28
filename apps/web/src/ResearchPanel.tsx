@@ -10,6 +10,7 @@ import {
   type Track,
 } from '@driftward/rules';
 import { Stepper } from './controls';
+import { TechTip } from './tips';
 
 const QUICK = [5, 10] as const;
 
@@ -34,11 +35,7 @@ export const ResearchPanel = ({ view, orders }: { view: GameView; orders: readon
             const left = remainingCost(view.research, id);
             const paying = paidThisPhase(orders, id);
             return (
-              <li
-                key={id}
-                className={owned ? 'owned' : blocker ? 'locked' : 'open'}
-                title={blocker ?? tech.summary}
-              >
+              <li key={id} className={owned ? 'owned' : blocker ? 'locked' : 'open'}>
                 <span>
                   L{tech.level} {tech.name}
                 </span>
@@ -49,6 +46,7 @@ export const ResearchPanel = ({ view, orders }: { view: GameView; orders: readon
                       ? 'locked'
                       : `${left} to go${paying > 0 ? `, paying ${paying}` : ''}`}
                 </span>
+                <TechTip research={view.research} id={id} paying={paying} />
               </li>
             );
           })}
