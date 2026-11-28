@@ -45,7 +45,9 @@ describe.each(PLAYERS)('generateMap for %i players', (players) => {
     }
     for (let i = 0; i < map.stars.length; i++) {
       for (let j = i + 1; j < map.stars.length; j++) {
-        expect(distance(map.stars[i]!.hex, map.stars[j]!.hex)).toBeGreaterThanOrEqual(MIN_STAR_SPACING);
+        expect(distance(map.stars[i]!.hex, map.stars[j]!.hex)).toBeGreaterThanOrEqual(
+          MIN_STAR_SPACING,
+        );
       }
     }
     expect(new Set(map.stars.map((s) => s.name)).size).toBe(map.stars.length);

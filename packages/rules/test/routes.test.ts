@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { distance, generateMap, hexKey, nebulaSet, planLeg, planRoute, stepsThisTurn } from '../src';
+import {
+  distance,
+  generateMap,
+  hexKey,
+  nebulaSet,
+  planLeg,
+  planRoute,
+  stepsThisTurn,
+} from '../src';
 
 const map = generateMap(4, 31337);
 const nebula = nebulaSet(map);
@@ -8,7 +16,10 @@ const open = map.stars.filter((s) => !nebula.has(hexKey(s.hex)));
 describe('routes', () => {
   it('takes a straight line through open space', () => {
     const clearMap = { ...map, nebulae: [] };
-    for (const [a, b] of [[open[0]!, open[1]!], [open[6]!, open[9]!]] as const) {
+    for (const [a, b] of [
+      [open[0]!, open[1]!],
+      [open[6]!, open[9]!],
+    ] as const) {
       const leg = planLeg(clearMap, a.hex, b.hex, { speed: 2 })!;
       expect(leg[leg.length - 1]).toEqual(b.hex);
       expect(leg).toHaveLength(distance(a.hex, b.hex));
@@ -37,6 +48,16 @@ describe('routes', () => {
     expect(stepsThisTurn(route, 3, nebula)).toBe(1);
     const outside = [{ q: -99, r: 0 }, inside];
     expect(stepsThisTurn(outside, 3, nebula)).toBe(1);
-    expect(stepsThisTurn([{ q: -99, r: 0 }, { q: -98, r: 0 }, { q: -97, r: 0 }], 2, nebula)).toBe(2);
+    expect(
+      stepsThisTurn(
+        [
+          { q: -99, r: 0 },
+          { q: -98, r: 0 },
+          { q: -97, r: 0 },
+        ],
+        2,
+        nebula,
+      ),
+    ).toBe(2);
   });
 });

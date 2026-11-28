@@ -19,7 +19,12 @@ const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
 
 export const nebulaSet = (map: GalaxyMap): Set<string> => new Set(map.nebulae.flat().map(hexKey));
 
-export const planLeg = (map: GalaxyMap, from: Hex, to: Hex, options: RouteOptions): Hex[] | null => {
+export const planLeg = (
+  map: GalaxyMap,
+  from: Hex,
+  to: Hex,
+  options: RouteOptions,
+): Hex[] | null => {
   const nebula = nebulaSet(map);
   const best = new Map<string, Node>();
   const start: Node = { hex: from, turns: 0, steps: 0, prev: null };
@@ -78,7 +83,11 @@ export const planRoute = (
   return route;
 };
 
-export const stepsThisTurn = (route: readonly Hex[], speed: number, nebula: Set<string>): number => {
+export const stepsThisTurn = (
+  route: readonly Hex[],
+  speed: number,
+  nebula: Set<string>,
+): number => {
   let steps = 0;
   for (const hex of route) {
     const entersNebula = nebula.has(hexKey(hex));

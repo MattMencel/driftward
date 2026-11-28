@@ -53,7 +53,10 @@ export const spectralCounts = (mix: SpectralMix, total: number): Record<Spectral
     if (left-- <= 0) break;
     counts[i]!++;
   }
-  return Object.fromEntries(SPECTRAL_ORDER.map((s, i) => [s, counts[i]!])) as Record<Spectral, number>;
+  return Object.fromEntries(SPECTRAL_ORDER.map((s, i) => [s, counts[i]!])) as Record<
+    Spectral,
+    number
+  >;
 };
 
 export interface MapOptions {
@@ -75,7 +78,13 @@ export const inBounds = (h: Hex, cols: number, rows: number): boolean => {
   return col >= 0 && col < cols && row >= 0 && row < rows;
 };
 
-const growNebulae = (rng: Rng, players: PlayerCount, cols: number, rows: number, entries: Hex[]): Hex[][] => {
+const growNebulae = (
+  rng: Rng,
+  players: PlayerCount,
+  cols: number,
+  rows: number,
+  entries: Hex[],
+): Hex[][] => {
   const clear = (h: Hex) => entries.every((e) => distance(e, h) > NEBULA_CLEARANCE);
   const taken = new Set<string>();
   const cells = rectangle(cols, rows).filter(clear);
@@ -91,7 +100,8 @@ const growNebulae = (rng: Rng, players: PlayerCount, cols: number, rows: number,
       const from = blob[rng.int(blob.length)]!;
       const next = neighbors(from)[rng.int(6)]!;
       const key = hexKey(next);
-      if (inBlob.has(key) || taken.has(key) || !inBounds(next, cols, rows) || !clear(next)) continue;
+      if (inBlob.has(key) || taken.has(key) || !inBounds(next, cols, rows) || !clear(next))
+        continue;
       if (neighbors(next).some((n) => taken.has(hexKey(n)))) continue;
       blob.push(next);
       inBlob.add(key);
@@ -127,7 +137,9 @@ const placeStars = (
     spots.push(h);
   }
   const rest = rng.shuffle(
-    SPECTRAL_ORDER.flatMap((s) => Array<Spectral>(s === 'B' ? counts.B - inNebula : counts[s]).fill(s)),
+    SPECTRAL_ORDER.flatMap((s) =>
+      Array<Spectral>(s === 'B' ? counts.B - inNebula : counts[s]).fill(s),
+    ),
   );
   const names = new Set<string>();
   return spots.map((hex, i) => {
@@ -144,7 +156,10 @@ export const homeStarCounts = (map: GalaxyMap): number[] =>
 
 const isFair = (map: GalaxyMap): boolean => {
   const counts = homeStarCounts(map);
-  return Math.min(...counts) >= MIN_HOME_STARS && Math.max(...counts) - Math.min(...counts) <= MAX_HOME_STAR_SPREAD;
+  return (
+    Math.min(...counts) >= MIN_HOME_STARS &&
+    Math.max(...counts) - Math.min(...counts) <= MAX_HOME_STAR_SPREAD
+  );
 };
 
 export const generateMap = (

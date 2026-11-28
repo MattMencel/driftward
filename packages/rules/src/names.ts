@@ -1,6 +1,31 @@
 import type { Rng } from './rng';
 
-const ONSETS = ['', 'b', 'c', 'd', 'f', 'g', 'h', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'z', 'th', 'kr', 'st', 'dr', 'qu', 'sh', 'vr'];
+const ONSETS = [
+  '',
+  'b',
+  'c',
+  'd',
+  'f',
+  'g',
+  'h',
+  'k',
+  'l',
+  'm',
+  'n',
+  'p',
+  'r',
+  's',
+  't',
+  'v',
+  'z',
+  'th',
+  'kr',
+  'st',
+  'dr',
+  'qu',
+  'sh',
+  'vr',
+];
 const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'ia', 'ou', 'y'];
 const CODAS = ['', '', 'n', 'r', 's', 'x', 'l', 'th', 'm', 'rn', 'ss'];
 

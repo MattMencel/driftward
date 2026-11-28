@@ -18,7 +18,8 @@ describe('hex', () => {
 
   it('round-trips offset coordinates', () => {
     for (let row = 0; row < 6; row++) {
-      for (let col = 0; col < 6; col++) expect(toOffset(fromOffset(col, row))).toEqual({ col, row });
+      for (let col = 0; col < 6; col++)
+        expect(toOffset(fromOffset(col, row))).toEqual({ col, row });
     }
   });
 

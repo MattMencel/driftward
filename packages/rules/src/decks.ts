@@ -22,7 +22,10 @@ export const cardById = (id: string): SystemCard => {
 export const createDeckState = (seed: number): DeckState => {
   const rng = createRng(seed ^ DECK_SEED_SALT);
   const piles = Object.fromEntries(
-    (Object.keys(SYSTEM_CARDS) as Spectral[]).map((s) => [s, rng.shuffle(SYSTEM_CARDS[s].map((c) => c.id))]),
+    (Object.keys(SYSTEM_CARDS) as Spectral[]).map((s) => [
+      s,
+      rng.shuffle(SYSTEM_CARDS[s].map((c) => c.id)),
+    ]),
   ) as Record<Spectral, string[]>;
   return { piles, revealed: {} };
 };
