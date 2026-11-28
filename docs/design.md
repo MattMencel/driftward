@@ -168,6 +168,8 @@ resolution.
 - A second player exploring an already-drawn star sees the same card.
 - **Scanners.** A player sees enemy fleets and colonies only within scanner range of their own
   assets: 2 hexes from a Scout or a colony, 1 hex from any other ship.
+- **Long-range sensing.** A Scout learns how many planets orbit every unexplored star within 2
+  hexes, but not what they are. That lets players judge a star before committing a fleet to it.
 
 ## Population and Transports
 
@@ -183,6 +185,10 @@ resolution.
 - If several players unload onto the same unclaimed planet in the same turn, all of them fail and
   their Transports stay loaded.
 - Transports never have to unload and can stay in space as long as their owner wants.
+- **Carrying Industry.** A Transport can carry 1 Industry instead of 1 population. It loads at a
+  colony during Production, which removes that Industry from the colony, and unloads only onto one
+  of its owner's colonies, where the usual Industry cap applies. A Transport carrying Industry can't
+  found a colony.
 
 ## Production
 
@@ -236,7 +242,7 @@ Names and effects are placeholders until implementation.
 | Dreadnought | Heavy warship | Arms 2 |
 | Defense Battery | Light colony defense, about as strong as a Frigate | Arms 1 |
 | Heavy Battery | Strong colony defense, about as strong as a Cruiser | Arms 2 |
-| Planetary Shield | Makes a colony unconquerable; one per colony | Arms 3 |
+| Planetary Shield | Makes attacks on the colony much less effective; one per colony | Arms 3 |
 
 - A colony can have any number of batteries. Batteries can't move.
 - Units of the same owner in one hex can be grouped into a fleet and given orders as one.
@@ -267,7 +273,9 @@ only a large colony can build a Dreadnought. That pushes players to grow a stron
 - Colonies are attacked only after every enemy warship in the system is gone or has retreated.
 - Every battery (Defense and Heavy) must be destroyed before a colony can be taken. Batteries fight
   with the same combat rules, but neither side may retreat. The attacker may break off at the end of any round.
-- A colony with a Planetary Shield can't be attacked.
+- **Planetary Shield.** Every shot at a shielded colony, or at its batteries, rolls on the matrix
+  one class weaker than the attacker really is: a Dreadnought fires as a Cruiser, a Cruiser as a
+  Frigate, and a Frigate has no effect. A shield slows a siege rather than preventing it.
 - **Siege.** A colony with an enemy warship in its system is besieged. It can't build ships or
   Transports, but it can build defenses, Industry and research.
 - **Conquest.** A conquered colony produces Output for its conqueror from the next Production phase
@@ -284,6 +292,11 @@ At the end of the final turn, each player scores:
 
 Hostile and Barren worlds feed the economy but score nothing. The highest score wins. A player who
 eliminates every rival wins immediately.
+
+**Alternative victory (setup option).** Setup can add a sudden-death goal: the first player to
+control a set number of Prime worlds, or to reach a set total population, wins at the end of that
+turn. If several players reach it in the same turn, the one furthest past it wins, then the higher
+score. Targets are tuned per map size in playtesting.
 
 A player controls a planet if they have a colony on it, have conquered a colony on it, or hold an
 unoccupied planet with a warship in its system.
@@ -315,3 +328,12 @@ Ideas set aside for later:
 - **Destroying population** at an enemy colony with warships.
 - Computer opponents.
 - Formal diplomacy and trade.
+- **Per-ship damage**: ships that absorb hits until a damage total is reached, instead of being
+  destroyed by one hit.
+- **Layered screens** that must be worn down before a hull or planet takes damage.
+- **Per-weapon targeting**, with separate weapons on one ship each choosing a target.
+- **Ring-fenced research funds**: Output set aside for one research track that only that track can
+  spend.
+- **Asymmetric starts**: starting positions with different advantages.
+- **Home-defence ships**: cheap warships without star drives that can never leave the system that
+  built them.
