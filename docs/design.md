@@ -203,6 +203,10 @@ gives every player a filtered view, so nothing hidden ever reaches their screen.
 - A Transport can unload only onto a planet in the hex it occupies, and is removed once it unloads.
 - An unload order names a planet the player has already explored. A fleet can move to that star
   and unload in the same turn. The unload fails if the fleet is stopped before reaching it.
+- A fleet can also unload at the star it starts the turn at and fly on: the unloading Transports
+  leave the fleet before it moves and stay behind to land. The orders panel shows them as gone from
+  the fleet at once.
+- One fleet can unload onto several planets in a turn, up to the Transports it carries in all.
 - If several players unload onto the same unclaimed planet in the same turn, all of them fail and
   their Transports stay loaded.
 - Transports never have to unload and can stay in space as long as their owner wants.

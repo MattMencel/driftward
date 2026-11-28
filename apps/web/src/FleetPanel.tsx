@@ -1,10 +1,8 @@
 import {
   canTakeOrders,
-  carrying,
   type Fleet,
   type GameView,
   type Hex,
-  has,
   isWarship,
   nebulaSet,
   type Order,
@@ -16,9 +14,17 @@ import {
 } from '@driftward/rules';
 import { useState } from 'react';
 import { PlayerMark, Segmented, Stepper } from './controls';
-import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
+import { ColonistUnload, IndustryUnload, MergeControls } from './FleetCargo';
 import { Chit } from './icons/Icon';
-import { fleetOrder, pickShips, SHIP_TYPES, without, withoutSplit } from './orderList';
+import {
+  fleetOrder,
+  pickShips,
+  SHIP_TYPES,
+  staying,
+  unloadingShips,
+  without,
+  withoutSplit,
+} from './orderList';
 
 export type Sending = Partial<Record<ShipType, number>>;
 
@@ -70,9 +76,10 @@ export const FleetPanel = ({
 }) => {
   const [picking, setPicking] = useState<Sending | null>(null);
   const canOrder = canTakeOrders(view, fleet);
-  const ships = composition(fleet);
-  const total = fleet.ships.length;
-  const taking = picking ? pickShips(fleet, picking) : [];
+  const ships = composition(staying(fleet, orders));
+  const total = staying(fleet, orders).ships.length;
+  const leaving = unloadingShips(fleet, orders).length;
+  const taking = picking ? pickShips(fleet, picking, unloadingShips(fleet, orders)) : [];
   const born = orders.find((o) => o.type === 'split' && o.as === fleet.id);
   const split = () => {
     let n = 1;
@@ -85,8 +92,11 @@ export const FleetPanel = ({
   const steps = stepsThisTurn(route, speedOf(view, fleet.ships), nebulaSet(view.map));
   const endStar = starAt(view.map, steps > 0 ? route[steps - 1]! : fleet.hex);
   const destination = route.length > 0 ? starAt(view.map, route[route.length - 1]!) : undefined;
-  const loaded = carrying(fleet.ships, 'population').length;
-  const unload = unloadOf(orders, fleet.id, 'population');
+  const atStar = starAt(view.map, fleet.hex);
+  const cargoStars = [atStar, endStar].filter(
+    (s, i, all): s is NonNullable<typeof s> => !!s && all.findIndex((o) => o?.id === s.id) === i,
+  );
+  const cargoProps = { view, fleet, orders, setOrders };
   const pendingStance = fleetOrder(orders, 'stance', fleet.id);
   const stance: Stance = {
     target: pendingStance?.target ?? fleet.stance.target,
@@ -104,8 +114,7 @@ export const FleetPanel = ({
     ? view.colonies.filter((c) => c.star === endStar.id && c.controller !== view.player)
     : [];
   const here =
-    starAt(view.map, fleet.hex)?.name ??
-    (sameHex(fleet.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space');
+    atStar?.name ?? (sameHex(fleet.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space');
 
   return (
     <section className="fleet">
@@ -153,6 +162,7 @@ export const FleetPanel = ({
             )}
           </span>
         ))}
+        {leaving > 0 && <span className="note">+{leaving} unloading</span>}
       </div>
       {picking && (
         <div className="row">
@@ -254,61 +264,12 @@ export const FleetPanel = ({
             })}
         </div>
       )}
-      {loaded > 0 && endStar && view.systems[endStar.id] && (
-        <div className="unload">
-          <span className="label">
-            Unload at {endStar.name} · {loaded} aboard
-          </span>
-          {view.systems[endStar.id]!.map((p, i) => {
-            const holder = view.colonies.find((c) => c.star === endStar.id && c.planet === i);
-            const active =
-              unload && unload.target.star === endStar.id && unload.target.planet === i;
-            return (
-              <div key={i} className="row">
-                <span>
-                  {p.habitability} · cap {p.cap}
-                  {p.rich ? ' · rich' : ''}
-                  {holder ? (holder.owner === view.player ? ' · yours' : ' · enemy') : ''}
-                </span>
-                {p.habitability === 'barren' && !has(view.research, 'pressureDomes') ? (
-                  <span className="muted">needs Pressure Domes</span>
-                ) : (
-                  <Stepper
-                    label={`colonists for planet ${i + 1}`}
-                    value={active ? unload.count : 0}
-                    max={loaded}
-                    onChange={(count) => {
-                      const rest = withoutUnload(orders, fleet.id, 'population');
-                      setOrders(
-                        count > 0
-                          ? [
-                              ...rest,
-                              {
-                                type: 'unload',
-                                fleet: fleet.id,
-                                target: { star: endStar.id, planet: i },
-                                count,
-                              },
-                            ]
-                          : rest,
-                      );
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
+      {cargoStars.map((star) => (
+        <div key={star.id}>
+          <ColonistUnload {...cargoProps} star={star} />
+          <IndustryUnload {...cargoProps} star={star} />
         </div>
-      )}
-      {endStar && (
-        <IndustryUnload
-          view={view}
-          fleet={fleet}
-          star={endStar}
-          orders={orders}
-          setOrders={setOrders}
-        />
-      )}
+      ))}
     </section>
   );
 };

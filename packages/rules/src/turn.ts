@@ -10,6 +10,7 @@ import { gameResult } from './score';
 import {
   type BuildItem,
   type Cargo,
+  carrying,
   type Fleet,
   type GameResult,
   type GameState,
@@ -88,6 +89,28 @@ const applySplits = (w: Working, orders: OrdersByPlayer): OrdersByPlayer =>
         if (o.type === 'split') return [];
         if (o.type === 'merge') return [{ ...o, fleets: o.fleets.map(real) }];
         return 'fleet' in o ? [{ ...o, fleet: real(o.fleet) }] : [o];
+      });
+      return [player, renamed];
+    }),
+  );
+
+const leaveUnloaders = (w: Working, state: GameState, orders: OrdersByPlayer): OrdersByPlayer =>
+  Object.fromEntries(
+    Object.entries(orders).map(([player, list]) => {
+      const leaving = (fleet: Fleet) =>
+        list.some((o) => o.type === 'move' && o.fleet === fleet.id) ||
+        (fleet.route.length > 0 && !list.some((o) => o.type === 'hold' && o.fleet === fleet.id));
+      const renamed = list.map((o): Order => {
+        if (o.type !== 'unload') return o;
+        const fleet = w.fleets.find((f) => f.id === o.fleet);
+        const star = starById(state.map, o.target.star);
+        if (!fleet || hexKey(fleet.hex) !== hexKey(star.hex) || !leaving(fleet)) return o;
+        const ships = carrying(fleet.ships, o.cargo ?? 'population')
+          .slice(0, o.count)
+          .map((s) => s.id);
+        const name = id(w, 'f');
+        w.fleets = splitFleets(w.fleets, [{ type: 'split', fleet: fleet.id, ships, as: name }]);
+        return { ...o, fleet: name };
       });
       return [player, renamed];
     }),
@@ -246,7 +269,7 @@ export const resolveTurn = (state: GameState, given: OrdersByPlayer): TurnResult
     rng: createRng(state.rng),
   };
 
-  const orders = applySplits(w, given);
+  const orders = leaveUnloaders(w, state, applySplits(w, given));
   applyStances(w, orders);
   applyMerges(w, orders);
   assignRoutes(w, state, orders);

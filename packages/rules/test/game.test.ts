@@ -268,6 +268,49 @@ describe('colonies and production', () => {
     expect(fleetOf(state, 0).ships.filter((s) => s.type === 'transport')).toHaveLength(10);
   });
 
+  it('leaves unloading transports behind when the rest of the fleet flies on', () => {
+    let state = game();
+    const { star, planet } = settleableStar(state);
+    state = explored(state, 0, star);
+    const fleet = fleetOf(state, 0);
+    const onward = offStarNeighbour(state, star.hex);
+    state = withFleet(state, fleet.id, { hex: star.hex, route: [onward] });
+    const orders: Order[] = [
+      { type: 'unload', fleet: fleet.id, target: { star: star.id, planet }, count: 20 },
+    ];
+    expect(validateOrders(viewFor(state, 0), orders)).toEqual([]);
+    const { state: next, events } = pass(state, { 0: orders });
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'unloaded', founded: true, count: 20 }),
+    );
+    const mine = next.fleets.filter((f) => f.owner === 0);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.hex).toEqual(onward);
+    expect(mine[0]!.ships.filter((s) => s.type === 'transport')).toHaveLength(10);
+  });
+
+  it('shares the transports aboard between unload orders', () => {
+    let state = game();
+    const { star, planet } = settleableStar(state);
+    state = explored(state, 0, star);
+    const fleet = fleetOf(state, 0);
+    state = withFleet(state, fleet.id, { hex: star.hex });
+    const other = planet === 0 ? 1 : 0;
+    const unload = (to: number, count: number): Order => ({
+      type: 'unload',
+      fleet: fleet.id,
+      target: { star: star.id, planet: to },
+      count,
+    });
+    const view = viewFor(state, 0);
+    expect(validateOrders(view, [unload(planet, 20), unload(other, 20)]).join()).toMatch(
+      /only 30 transports/,
+    );
+    expect(validateOrders(view, [unload(planet, 20), unload(other, 10)]).join()).not.toMatch(
+      /only 30 transports/,
+    );
+  });
+
   it('refuses both players when they unload onto the same planet in one turn', () => {
     let state = game();
     const { star, planet } = settleableStar(state);
