@@ -11,9 +11,11 @@ import {
   starById,
   UNIT_TECH,
 } from '@driftward/rules';
+import { useState } from 'react';
 import { Chit, Chits } from './icons/Icon';
 import { without } from './orderList';
 import { ResearchPayments } from './ResearchPanel';
+import { BuildTip } from './tips';
 
 const BUILD_ITEMS: BuildItem[] = [
   'transport',
@@ -40,6 +42,7 @@ export const ColoniesPanel = ({
 }) => {
   const production = isProductionTurn(view.turn, view.lastTurn);
   const unlocked = researchAfter(view, orders);
+  const [hover, setHover] = useState<readonly [string, BuildItem] | null>(null);
   if (!view.colonies.some((c) => c.controller === view.player)) {
     return (
       <section>
@@ -129,6 +132,10 @@ export const ColoniesPanel = ({
                             className="slot-add"
                             aria-label={`Build one more ${k}, cost ${PRICES[k]}`}
                             onClick={() => setBuild({ ...items, [k]: n + 1 }, research)}
+                            onMouseEnter={() => setHover([c.id, k])}
+                            onMouseLeave={() => setHover(null)}
+                            onFocus={() => setHover([c.id, k])}
+                            onBlur={() => setHover(null)}
                           >
                             <Chit name={k} count={n} owner={view.player} />
                           </button>
@@ -147,6 +154,9 @@ export const ColoniesPanel = ({
                       );
                     })}
                   </div>
+                  {hover?.[0] === c.id && (
+                    <BuildTip item={hover[1]} left={projection.output - spent} />
+                  )}
                   <ResearchPayments
                     view={view}
                     orders={orders}
