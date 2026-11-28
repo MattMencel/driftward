@@ -1,0 +1,108 @@
+:root {
+  --bg: #05070d;
+  --panel: #0a0f1b;
+  --raised: #0f1626;
+  --line: #1c2540;
+  --line-strong: #2c3958;
+  --text: #d8e1f0;
+  --muted: #7a87a1;
+  --dim: #4c5873;
+  --accent: #4fc3f7;
+  --error: #ff8a80;
+  --card: #141b2a;
+  --card-ink: #3a4767;
+  --chit-band: #efe6cf;
+  --ink: #1d150c;
+  --board: #1a2132;
+  --board-hover: #222b40;
+  --sans: "IBM Plex Sans Condensed", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+}
+
+button {
+  background: var(--board);
+  color: var(--text);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    2px 2px 0 #000;
+}
+
+button:where(:hover:not(:disabled)) {
+  background: var(--board-hover);
+}
+
+button.on {
+  background: var(--chit-band);
+  color: var(--ink);
+  transform: translate(2px, 2px);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--ink);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+input,
+select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+input[type="number"] {
+  width: 56px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+input:focus,
+select:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.num {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+}
