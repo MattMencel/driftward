@@ -383,8 +383,8 @@ eliminates every rival wins immediately.
 **Alternative victory (setup option).** Setup can add a sudden-death goal: the first player to
 control a set number of Prime worlds, or to reach a set total population, wins at the end of that
 turn. If several players reach it in the same turn, the one furthest past it wins, then the higher
-score. Default targets: 4 / 5 / 5 Prime worlds, or 150 / 160 / 160 total population, for 2 / 3 / 4
-players, so that roughly a fifth to two-fifths of Standard games end on the goal in simulation. More
+score. Default targets: 5 Prime worlds, or 160 / 165 / 165 total population for 2 / 3 / 4 players.
+A goal should be hard to reach: in simulation about one Standard game in five ends on it. More
 players means more chances to reach it, so the targets barely rise with player count. Setup can
 change the target.
 
