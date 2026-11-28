@@ -80,8 +80,10 @@ export const ResearchPayments = ({
   const choices = openTechs(view).filter((id) => research[id] === undefined);
   const owed = (id: TechId) => remainingCost(view.research, id) - paidThisPhase(orders, id);
   return (
-    <div className="payments">
-      <span className="label">Research</span>
+    <div className="payments block">
+      <span className="label">
+        Research · {Object.values(research).reduce((sum, n) => sum + (n ?? 0), 0)}
+      </span>
       {(Object.keys(research) as TechId[]).map((id) => (
         <div key={id} className="row">
           <span>{TECHS[id].name}</span>
