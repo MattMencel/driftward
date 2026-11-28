@@ -210,14 +210,18 @@ Rules:
 
 ## Research
 
-Three tracks with 3 levels each. Every level offers two technologies, usually a cheaper modest one
-and a pricier strong one. Buying any technology at one level opens the next level of that track.
+Drives and Industry have 3 levels and Arms has 4. Most levels offer two technologies, usually a
+cheaper modest one and a pricier strong one. Buying any technology at one level opens the next level
+of that track.
 
 | Track | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
-| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3 | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
-| Arms | Cruiser · Defense Battery | Dreadnought · Heavy Battery | Fire Control: a second shot after a miss · Planetary Shield |
-| Industry | Barren Settlement · Habitat: higher population caps | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap · Terraforming: Hostile worlds grow like Marginal |
+| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 · Scout Engines: Scouts +1 speed | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3 | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
+| Arms | Defense Battery · Cruiser | Heavy Battery · Dreadnought | Fortress · Fire Control: a second shot after a miss |
+| Industry | Barren Settlement · Habitat: higher population caps | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap |
+
+Arms level 4 offers Hardened Hulls (each shot from an enemy without Fire Control has a 50% chance
+of having no effect) and the Planetary Shield.
 
 Names and effects are placeholders until implementation.
 
@@ -240,9 +244,14 @@ Names and effects are placeholders until implementation.
 | Frigate | Light warship | Start |
 | Cruiser | Medium warship | Arms 1 |
 | Dreadnought | Heavy warship | Arms 2 |
-| Defense Battery | Light colony defense, about as strong as a Frigate | Arms 1 |
-| Heavy Battery | Strong colony defense, about as strong as a Cruiser | Arms 2 |
-| Planetary Shield | Makes attacks on the colony much less effective; one per colony | Arms 3 |
+| Defense Battery | Light colony defense | Arms 1 |
+| Heavy Battery | Medium colony defense | Arms 2 |
+| Fortress | Heavy colony defense | Arms 3 |
+| Planetary Shield | Makes attacks on the colony much less effective; one per colony | Arms 4 |
+
+Warships and batteries come in three classes, and the combat matrix works by class: a Defense
+Battery fights like a Frigate, a Heavy Battery like a Cruiser, and a Fortress like a Dreadnought.
+Batteries are cheaper than the warship of the same class because they can't move.
 
 - A colony can have any number of batteries. Batteries can't move.
 - Units of the same owner in one hex can be grouped into a fleet and given orders as one.
@@ -267,11 +276,13 @@ only a large colony can build a Dreadnought. That pushes players to grow a stron
 - A side whose warships are all gone loses its unarmed ships at that star, unless they retreat.
 - The battle ends when only one side remains or one side retreats.
 - Fire Control (Arms 3) gives every warship a second shot at the same target after a miss.
+- Hardened Hulls (Arms 4) give each incoming shot from an enemy without Fire Control a 50% chance
+  of having no effect.
 
 ## Colony attack and conquest
 
 - Colonies are attacked only after every enemy warship in the system is gone or has retreated.
-- Every battery (Defense and Heavy) must be destroyed before a colony can be taken. Batteries fight
+- Every battery (Defense, Heavy and Fortress) must be destroyed before a colony can be taken. Batteries fight
   with the same combat rules, but neither side may retreat. The attacker may break off at the end of any round.
 - **Planetary Shield.** Every shot at a shielded colony, or at its batteries, rolls on the matrix
   one class weaker than the attacker really is: a Dreadnought fires as a Cruiser, a Cruiser as a
@@ -336,4 +347,5 @@ Ideas set aside for later:
   spend.
 - **Asymmetric starts**: starting positions with different advantages.
 - **Home-defence ships**: cheap warships without star drives that can never leave the system that
-  built them.
+  built them, one per class (light, medium, heavy).
+- **Terraforming / climate control**: raising a planet one habitability class.
