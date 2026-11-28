@@ -14,13 +14,14 @@ import {
   validateOrders,
   viewFor,
 } from '@driftward/rules';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Board } from './board/Board';
 import { PLAYER_CSS } from './board/palette';
 import { ColoniesPanel } from './ColoniesPanel';
 import { PlayerMark } from './controls';
 import { describe } from './describe';
 import { composition, FleetPanel } from './FleetPanel';
+import { byStatus, enemyNear, fleetStatus, needsOrders } from './fleetStatus';
 import { Chits } from './icons/Icon';
 import { OrdersFooter } from './OrdersFooter';
 import { plannedRoute, pruneUnloads, staying, without } from './orderList';
@@ -36,10 +37,14 @@ const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
 
 export const OrdersScreen = ({
   session,
+  asleep,
+  onSleep,
   onSubmit,
   onQuit,
 }: {
   session: Session;
+  asleep: readonly string[];
+  onSleep: (fleets: readonly string[]) => void;
   onSubmit: (orders: Order[]) => void;
   onQuit: () => void;
 }) => {
@@ -52,6 +57,24 @@ export const OrdersScreen = ({
   const [tab, setTab] = useState<Tab>('fleets');
 
   const own = splitFleets(ownFleets(view), orders);
+  const [woken] = useState(
+    () => new Set(own.filter((f) => asleep.includes(f.id) && enemyNear(view, f)).map((f) => f.id)),
+  );
+  const sleeping = asleep.filter((id) => own.some((f) => f.id === id) && !woken.has(id));
+  const sleep = { asleep: new Set(sleeping), woken };
+  const status = (f: Fleet) => fleetStatus(view, f, orders, sleep);
+  const listed = byStatus(own, status);
+  const idle = listed.filter((f) => needsOrders(status(f)));
+  useEffect(() => {
+    if (sleeping.length !== asleep.length) onSleep(sleeping);
+  });
+  const toggleSleep = (id: string) =>
+    onSleep(sleeping.includes(id) ? sleeping.filter((s) => s !== id) : [...sleeping, id]);
+  const nextIdle = () => {
+    const at = idle.findIndex((f) => f.id === selected);
+    const next = idle[(at + 1) % idle.length];
+    if (next) select(next);
+  };
   const newFrom = (id: string) => orders.find((o) => o.type === 'split' && o.as === id);
   const onBoard = (id: string | null): string | null => {
     const split = id ? newFrom(id) : undefined;
@@ -104,6 +127,7 @@ export const OrdersScreen = ({
       <Board
         view={view}
         selectedFleet={onBoard(selected)}
+        idle={idle.map((f) => onBoard(f.id)!)}
         route={route}
         supply={supply}
         onHex={onHex}
@@ -137,6 +161,8 @@ export const OrdersScreen = ({
               setOrders={setOrders}
               route={route}
               onSelect={setSelected}
+              asleep={sleeping.includes(fleet.id)}
+              onSleep={() => toggleSleep(fleet.id)}
             />
           )}
 
@@ -157,12 +183,20 @@ export const OrdersScreen = ({
 
           {tab === 'fleets' && (
             <section>
+              {idle.length > 0 && (
+                <div className="row fleets-head">
+                  <span className="tag idle">{idle.length} need orders</span>
+                  <button type="button" onClick={nextIdle}>
+                    Next idle →
+                  </button>
+                </div>
+              )}
               <ul className="fleets">
-                {own.map((f) => (
+                {listed.map((f) => (
                   <li key={f.id}>
                     <button
                       type="button"
-                      className={f.id === selected ? 'active' : ''}
+                      className={[f.id === selected ? 'active' : '', status(f).kind].join(' ')}
                       onClick={() => select(f)}
                     >
                       <span>{f.id}</span>
@@ -173,6 +207,7 @@ export const OrdersScreen = ({
                             : 'deep space')}
                         {newFrom(f.id) ? ' · new' : ''}
                       </span>
+                      <span className={`tag ${status(f).kind}`}>{status(f).text}</span>
                       <span>
                         <Chits items={composition(staying(f, orders))} owner={view.player} />
                         {carrying(f.ships, 'industry').length > 0

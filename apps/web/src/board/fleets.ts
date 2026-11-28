@@ -7,6 +7,13 @@ import { fade, INK, playerColour, playerShape } from './palette';
 
 const MARKER = 4;
 const STACK = 9;
+const IDLE = 0xffb74d;
+
+const ring = (x: number, y: number, r: number): number[] =>
+  Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    return [x + r * Math.cos(a), y + r * Math.sin(a)];
+  }).flat();
 
 export const routeLine = (
   view: GameView,
@@ -28,12 +35,13 @@ export const routeLine = (
   return { node };
 };
 
-export const fleets = (view: GameView, selected: string | null): Layer => {
+export const fleets = (view: GameView, selected: string | null, idle: readonly string[]): Layer => {
   const node = new Container();
   const markers = new Graphics();
   const ghosts = new Graphics();
   const labels = new Container();
   const pulse = new Graphics();
+  const waiting = new Graphics();
 
   for (const g of view.ghosts) {
     const c = centre(g.hex);
@@ -54,6 +62,10 @@ export const fleets = (view: GameView, selected: string | null): Layer => {
       const colour = playerColour(f.owner);
       markers.poly(shapePoints(playerShape(f.owner), x, y, MARKER)).fill({ color: colour });
       markers.stroke({ width: 0.8, color: INK.bg });
+      if (idle.includes(f.id)) {
+        dashedPoly(waiting, ring(x, y, MARKER + 2.5), 1.4, 1.2);
+        waiting.stroke({ width: 1, color: IDLE });
+      }
       if (f.id === selected) pulse.circle(x, y, MARKER + 3).stroke({ width: 1.2, color: 0xffffff });
       const count = f.ships
         ? String(f.ships.length)
@@ -62,7 +74,7 @@ export const fleets = (view: GameView, selected: string | null): Layer => {
     });
   }
 
-  node.addChild(ghosts, markers, pulse, labels);
+  node.addChild(ghosts, waiting, markers, pulse, labels);
   return {
     node,
     tick: (t) => {

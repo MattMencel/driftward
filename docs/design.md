@@ -157,6 +157,14 @@ resolution.
   have no limit. Drives research extends the range and then removes it. The whole route is checked
   when the order is given. If supply shrinks later, the fleet still flies on to its destination.
   The engine tracks range and draws it as an overlay. There are no range markers on the map.
+- **Fleets awaiting orders.** The fleet list puts fleets at a star with no orders and no route at
+  the top, and the map rings them, so none is forgotten. A continuing route or a hold counts as
+  orders. Fleets in deep space can't take orders, so they never count as waiting.
+- **Sleeping fleets.** A player can put a fleet that is meant to stay put, such as a garrison, to
+  sleep. It sinks to the bottom of the list and stops counting as waiting. It wakes by itself when
+  an enemy fleet is seen within 3 hexes, which is close enough to arrive within a turn or two at
+  starting speeds. Sleep is a client-side flag stored with the hotseat save, not an order, so it
+  never reaches the engine or other players.
 
 ## Exploration
 
