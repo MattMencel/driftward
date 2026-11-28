@@ -30,7 +30,6 @@ not final balance.
   an AI can be added later.
 - Each player starts at their own map edge, at a position the generator balances for fairness.
 - Starting forces: 2 Scouts, 2 Frigates, and Transports carrying 30 population.
-- An opening budget of Output to spend before turn 1 on extra ships or a first technology.
 
 ## Game length
 
@@ -427,3 +426,5 @@ Ideas set aside for later:
 - **Scorched earth**: a defender destroying a colony's own Industry while it is being attacked.
 - **Breaking off** a colony attack before all batteries are destroyed.
 - **Decoy fleets**: cheap empty fleets that disguise real strength.
+- An **opening budget** of Output to spend before turn 1 on extra ships or a first technology.
+- **Sensing on turn 1**: Scouts sense nearby stars from the start of the game, not only from turn 2.
