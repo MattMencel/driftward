@@ -29,6 +29,3 @@ export const pixelToHex = (x: number, y: number): Hex => {
   else if (dr > ds) r = -q - s;
   return { q, r };
 };
-
-export const PLAYER_COLOUR = [0x4fc3f7, 0xef5350, 0x66bb6a, 0xffca28];
-export const PLAYER_CSS = ['#4fc3f7', '#ef5350', '#66bb6a', '#ffca28'];

@@ -98,8 +98,29 @@ input[type="number"] {
 }
 
 .board {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.board-tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 6px 8px;
+  background: rgba(12, 18, 32, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.board-tip-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.board-tip div:not(.board-tip-title) {
+  color: var(--muted);
 }
 
 .panel {

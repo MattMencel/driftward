@@ -5,7 +5,7 @@ import {
   type VictoryGoal,
 } from '@driftward/rules';
 import { useState } from 'react';
-import { PLAYER_CSS } from './hexmath';
+import { PLAYER_CSS } from './board/palette';
 
 const PRESETS = [
   { label: 'Short', turns: 24 },

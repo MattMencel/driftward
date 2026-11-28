@@ -24,11 +24,11 @@ import {
   viewFor,
 } from '@driftward/rules';
 import { useMemo, useState } from 'react';
-import { Board } from './Board';
+import { Board } from './board/Board';
+import { PLAYER_CSS } from './board/palette';
 import { ColoniesPanel } from './ColoniesPanel';
 import { describe, orderText } from './describe';
 import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
-import { PLAYER_CSS } from './hexmath';
 import { fleetOrder, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
 import type { Session } from './session';

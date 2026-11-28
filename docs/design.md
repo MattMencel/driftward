@@ -400,10 +400,47 @@ The repo copies patterns and selected code from Open ASL. It doesn't share packa
 
 ## Art
 
-- A procedural starfield and nebulae.
-- Flat SVG icons for ships and installations, with one colour per player.
-- System cards rendered from card data.
-- No hand-painted art in v1.
+The look is a navigator's chart: dark ink, fine linework and a faint plotted grid, with glow kept
+for the stars. Everything is procedural or flat vector. There's no hand-painted art in v1.
+
+**Colour.**
+
+- Player colours are orange `#D6812E`, periwinkle `#908AEA`, pink `#F7B9F0` and lime `#9BEA6A`.
+  Every pair stays at least ΔE 15 apart (OKLab × 100) under simulated protanopia, deuteranopia and
+  tritanopia, and every colour is at least ΔE 10 from the star colours in normal vision. A test
+  holds the palette to those limits.
+- Colour never carries ownership alone: each player also has a fleet marker shape (chevron,
+  diamond, square, circle).
+- Cyan `#4FC3F7` is the interface accent. It isn't a player colour.
+- Stars keep their spectral colours: B `#8FB4FF`, A `#F2F5FF`, G `#FFE27A`, K `#FFAD5C`,
+  M `#FF6B5C`.
+
+**The board.**
+
+- A static starfield in three depth layers, drawn once per game from the seed.
+- Nebulae are soft procedural clouds from the seed, over the nebula hexes, with a faint outline
+  around each nebula region so the movement cost stays readable.
+- The hex grid is always visible but faint, and brightens along a planned route.
+- Star size scales with spectral class, B largest and M smallest, with a soft glow.
+- Each explored star shows one pip per planet: colour for habitability, size for population cap,
+  and a ring for a rich planet. Hovering a star gives the exact numbers.
+- Three states of knowledge: an unexplored star is a hollow outline, current information is solid,
+  and stale information (an old colony or presence sighting, or a remembered fleet) is dashed and
+  faded, with the turn it was seen.
+- Supply range is a dotted contour in the player's colour.
+- A colony's defences are marks on its ring: a tick per Defense Battery, a longer tick per Heavy
+  Battery, a heavier outer ring for a Fortress and a dome arc for a Planetary Shield, shown only
+  when the viewer knows them.
+- Motion is ambient only: nebulae drift, stars twinkle and the selected fleet pulses. Nothing
+  animates a game state change. All motion stops under `prefers-reduced-motion`.
+
+**The interface.**
+
+- IBM Plex, self-hosted: Plex Sans Condensed for labels and text, Plex Mono for numbers.
+- Selecting a star pins a system card to the top of the side panel, styled like card stock, with a
+  row per planet.
+- Flat single-colour SVG icons for ships and installations, tinted with the player's colour, used
+  in panels and cards. The map shows fleets by player shape, not by ship class.
 
 ## Deferred
 
