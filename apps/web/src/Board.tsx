@@ -76,9 +76,18 @@ const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => 
     stars.circle(c.x, c.y, SIZE * 0.55).fill({ color: colour, alpha: 0.18 });
     stars.circle(c.x, c.y, SIZE * 0.28).fill({ color: colour });
     for (const colony of view.colonies.filter((col) => col.star === s.id)) {
-      stars
-        .circle(c.x, c.y, SIZE * 0.45)
-        .stroke({ width: 2, color: PLAYER_COLOUR[colony.owner] ?? 0xffffff });
+      stars.circle(c.x, c.y, SIZE * 0.45).stroke({
+        width: 2,
+        color: PLAYER_COLOUR[colony.controller] ?? 0xffffff,
+        alpha: colony.lastSeen < view.turn ? 0.4 : 1,
+      });
+    }
+    for (const p of view.presence.filter((pr) => pr.star === s.id)) {
+      stars.circle(c.x, c.y, SIZE * 0.62).stroke({
+        width: 1.5,
+        color: PLAYER_COLOUR[p.owner] ?? 0xffffff,
+        alpha: p.lastSeen < view.turn ? 0.35 : 0.8,
+      });
     }
     labels.addChild(label(s.name, planets ? 0xc7d2e6 : 0x6f7c96, c.x, c.y + SIZE * 0.45));
     if (planets) {
@@ -89,6 +98,17 @@ const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => 
               .map((p) => `${HABITABILITY_CODE[p.habitability]}${p.cap}${p.rich ? '★' : ''}`)
               .join(' ');
       labels.addChild(label(text, 0xe6edf7, c.x, c.y + SIZE * 0.95, 8));
+    } else if (view.sensed[s.id] !== undefined) {
+      const n = view.sensed[s.id]!;
+      labels.addChild(
+        label(
+          n === 0 ? 'no planets' : `${n} planet${n === 1 ? '' : 's'}?`,
+          0x8fa3c4,
+          c.x,
+          c.y + SIZE * 0.95,
+          8,
+        ),
+      );
     }
   }
   world.addChild(stars, labels);
@@ -108,6 +128,19 @@ const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => 
     }
   }
 
+  const ghosts = new Graphics();
+  const ghostLabels = new Container();
+  for (const g of view.ghosts) {
+    const c = centre(g.hex);
+    const x = c.x - SIZE * 0.5;
+    const y = c.y - SIZE * 0.55;
+    ghosts
+      .poly([x, y - 6, x + 6, y + 5, x - 6, y + 5])
+      .stroke({ width: 1.5, color: PLAYER_COLOUR[g.owner] ?? 0xffffff, alpha: 0.6 });
+    ghostLabels.addChild(label(`T${g.turn}`, 0x8fa3c4, x, y + 6, 7));
+  }
+  world.addChild(ghosts, ghostLabels);
+
   const byHex = new Map<string, typeof view.fleets>();
   for (const f of view.fleets) byHex.set(hexKey(f.hex), [...(byHex.get(hexKey(f.hex)) ?? []), f]);
   const fleets = new Graphics();
@@ -120,7 +153,10 @@ const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => 
       const colour = PLAYER_COLOUR[f.owner] ?? 0xffffff;
       fleets.poly([x, y - 6, x + 6, y + 5, x - 6, y + 5]).fill({ color: colour });
       if (f.id === selectedFleet) fleets.circle(x, y, 10).stroke({ width: 2, color: 0xffffff });
-      counts.addChild(label(String(f.ships.length), 0xffffff, x + 9, y - 6, 8));
+      const count = f.ships
+        ? String(f.ships.length)
+        : { small: 'S', medium: 'M', large: 'L' }[f.size];
+      counts.addChild(label(count, 0xffffff, x + 9, y - 6, 8));
     });
   }
   world.addChild(fleets, counts);

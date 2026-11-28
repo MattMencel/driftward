@@ -31,8 +31,19 @@ export const describe = (view: GameView, e: GameEvent): string => {
       const colony = view.colonies.find((c) => c.id === e.colony);
       return `${colony ? star(colony.star) : e.colony}: +${e.growth} population, ${e.output} Output`;
     }
-    case 'battle':
-      return `Battle at ${star(e.star)} between ${e.players.map((p) => view.players[p]!.name).join(' and ')} (${e.rounds} round${e.rounds === 1 ? '' : 's'})`;
+    case 'battle': {
+      const sides = e.forces
+        .map(
+          (f) =>
+            `${view.players[f.owner]!.name} (${Object.entries(f.ships)
+              .map(([t, n]) => `${n} ${t}`)
+              .join(', ')})`,
+        )
+        .join(' vs ');
+      return `Battle at ${star(e.star)}: ${sides}, ${e.rounds} round${e.rounds === 1 ? '' : 's'}`;
+    }
+    case 'battleWitnessed':
+      return `Your scanners picked up a battle at ${star(e.star)}`;
     case 'destroyed':
       return `${view.players[e.owner]!.name} lost a ${e.unit} at ${star(e.star)}`;
     case 'retreated':

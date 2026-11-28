@@ -64,12 +64,47 @@ export interface Colony extends PlanetRef {
   readonly industry: number;
 }
 
+export type SizeBand = 'small' | 'medium' | 'large';
+
+export const sizeBand = (ships: number): SizeBand =>
+  ships <= 3 ? 'small' : ships <= 10 ? 'medium' : 'large';
+
+export interface FleetSighting {
+  readonly id: string;
+  readonly owner: number;
+  readonly hex: Hex;
+  readonly size: SizeBand;
+  readonly ships: readonly Ship[] | null;
+  readonly turn: number;
+}
+
+export interface ColonySighting {
+  readonly id: string;
+  readonly owner: number;
+  readonly controller: number;
+  readonly star: string;
+  readonly planet: number | null;
+  readonly population: number | null;
+  readonly shield: boolean;
+  readonly batteries: Batteries | null;
+  readonly turn: number;
+}
+
+export interface Intel {
+  readonly fleets: readonly FleetSighting[];
+  readonly colonies: readonly ColonySighting[];
+  readonly sensed: readonly string[];
+}
+
+export const EMPTY_INTEL: Intel = { fleets: [], colonies: [], sensed: [] };
+
 export interface PlayerState {
   readonly id: number;
   readonly name: string;
   readonly entry: Hex;
   readonly explored: readonly string[];
   readonly eliminated: boolean;
+  readonly intel: Intel;
 }
 
 export interface GameResult {
@@ -104,6 +139,8 @@ export const SCANNER_RANGE: Readonly<Record<ShipType, number>> = {
   dreadnought: 1,
 };
 export const COLONY_SCANNER_RANGE = 2;
+export const SCOUT_DETAIL_RANGE = 2;
+export const SCOUT_SENSING_RANGE = 2;
 export const VICTORY_POINTS = { prime: 3, marginal: 1, hostile: 0, barren: 0 } as const;
 
 export const PRICES = { transport: 1, scout: 3, frigate: 6, industry: 4 } as const;
@@ -144,6 +181,7 @@ export const createGame = (options: GameOptions): GameState => {
     entry,
     explored: [],
     eliminated: false,
+    intel: EMPTY_INTEL,
   }));
   const fleets = players.map((p) => ({
     id: id('f'),

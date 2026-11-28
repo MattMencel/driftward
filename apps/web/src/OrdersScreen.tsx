@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   DEFAULT_STANCE,
+  ownFleets,
   PRICES,
   isWarship,
   inSupply,
@@ -84,7 +85,7 @@ export const OrdersScreen = ({
   const [selected, setSelected] = useState<string | null>(null);
   const [sending, setSending] = useState<Partial<Record<ShipType, number>>>({});
 
-  const own = view.fleets.filter((f) => f.owner === view.player);
+  const own = ownFleets(view);
   const fleet = own.find((f) => f.id === selected) ?? null;
   const route = useMemo(
     () => (fleet ? plannedRoute(view, fleet, orders) : []),
@@ -368,7 +369,10 @@ export const OrdersScreen = ({
               .filter((c) => c.controller === view.player)
               .map((c) => {
                 const planet = view.systems[c.star]![c.planet]!;
-                const projection = projectColony(c, planet);
+                const projection = projectColony(
+                  { ...c, population: c.population ?? 0, industry: c.industry ?? 0 },
+                  planet,
+                );
                 const build = orders.find((o) => o.type === 'build' && o.colony === c.id);
                 const items = build && build.type === 'build' ? build.items : {};
                 const spent = BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0);

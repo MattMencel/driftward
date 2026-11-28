@@ -28,7 +28,7 @@ import {
   type ShipType,
   VICTORY_POINTS,
 } from './state';
-import { starAt, starById, viewFor } from './view';
+import { seesHex, senseSystems, starAt, starById, updateIntel, viewFor } from './view';
 
 export type GameEvent =
   | {
@@ -69,6 +69,7 @@ export type GameEvent =
       readonly built: Partial<Record<BuildItem, number>>;
     }
   | CombatEvent
+  | { readonly type: 'battleWitnessed'; readonly star: string }
   | { readonly type: 'eliminated'; readonly player: number }
   | { readonly type: 'gameOver'; readonly result: GameResult };
 
@@ -393,6 +394,15 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
   fightBattles(w, state.map);
   attackColonies(w, state.map, ordersOf(orders, 'attack'));
   revertColonies(w, state.map);
+  const watchers = (hex: Hex, skip: readonly number[]) =>
+    w.players
+      .filter((p) => !skip.includes(p.id) && seesHex({ ...w, map: state.map }, p.id)(hex))
+      .map((p) => p.id);
+  w.events = w.events.map((e) =>
+    e.type === 'battle'
+      ? { ...e, witnesses: watchers(starById(state.map, e.star).hex, e.players) }
+      : e,
+  );
   unload(w, state, ordersOf(orders, 'unload'));
   if (isProductionTurn(state.turn, state.lastTurn)) produce(w, state, ordersOf(orders, 'build'));
 
@@ -404,6 +414,51 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
     if (alive) return p;
     w.events.push({ type: 'eliminated', player: p.id });
     return { ...p, eliminated: true };
+  });
+
+  w.players = w.players.map((p) => {
+    let intel = updateIntel(
+      p.intel,
+      {
+        fleets: w.fleets,
+        colonies: w.colonies,
+        map: state.map,
+        players: w.players,
+        turn: state.turn,
+      },
+      p.id,
+    );
+    for (const e of w.events) {
+      if (e.type !== 'colonyAttacked' || e.attacker !== p.id) continue;
+      const colony = w.colonies.find((c) => c.id === e.colony);
+      if (!colony) continue;
+      const known = intel.colonies.some((c) => c.id === colony.id);
+      const record = {
+        id: colony.id,
+        owner: colony.owner,
+        controller: colony.controller,
+        star: colony.star,
+        planet: colony.planet,
+        population: colony.population,
+        shield: colony.shield,
+        batteries: colony.batteries,
+        turn: state.turn,
+      };
+      intel = {
+        ...intel,
+        colonies: known
+          ? intel.colonies.map((c) =>
+              c.id === colony.id ? { ...c, batteries: colony.batteries } : c,
+            )
+          : [...intel.colonies, record],
+      };
+    }
+    w.decks = senseSystems(
+      w.decks,
+      { fleets: w.fleets, colonies: w.colonies, map: state.map },
+      intel,
+    );
+    return { ...p, intel };
   });
 
   const partial = { colonies: w.colonies, fleets: w.fleets, map: state.map, decks: w.decks };
@@ -437,9 +492,12 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
 };
 
 export const eventsFor = (events: readonly GameEvent[], player: number): GameEvent[] =>
-  events.filter((e) => {
-    if ('players' in e) return e.players.includes(player);
-    if ('attacker' in e && e.attacker === player) return true;
-    if ('owner' in e) return e.owner === player;
-    return true;
+  events.flatMap((e): GameEvent[] => {
+    if (e.type === 'battle' && !e.players.includes(player)) {
+      return e.witnesses.includes(player) ? [{ type: 'battleWitnessed', star: e.star }] : [];
+    }
+    if ('players' in e) return e.players.includes(player) ? [e] : [];
+    if ('attacker' in e && e.attacker === player) return [e];
+    if ('owner' in e) return e.owner === player ? [e] : [];
+    return [e];
   });

@@ -24,6 +24,11 @@ export type CombatEvent =
       readonly star: string;
       readonly players: readonly number[];
       readonly rounds: number;
+      readonly forces: readonly {
+        readonly owner: number;
+        readonly ships: Partial<Record<ShipType, number>>;
+      }[];
+      readonly witnesses: readonly number[];
     }
   | {
       readonly type: 'destroyed';
@@ -129,6 +134,14 @@ const battleAt = (w: CombatWorld, map: GalaxyMap, starId: string, hex: Hex) => {
   const armed = (owner: number) =>
     here().some((f) => f.owner === owner && f.ships.some((s) => isWarship(s.type)));
   const participants = owners();
+  const forces = participants.map((owner) => {
+    const ships: Partial<Record<ShipType, number>> = {};
+    for (const s of here()
+      .filter((f) => f.owner === owner)
+      .flatMap((f) => f.ships))
+      ships[s.type] = (ships[s.type] ?? 0) + 1;
+    return { owner, ships };
+  });
   const retreated = new Set<string>();
   const leave = (fleet: Fleet) => {
     if (retreat(w, map, fleet, starId)) retreated.add(fleet.id);
@@ -216,7 +229,14 @@ const battleAt = (w: CombatWorld, map: GalaxyMap, starId: string, hex: Hex) => {
         leave(fleet);
     }
   }
-  w.events.push({ type: 'battle', star: starId, players: participants, rounds });
+  w.events.push({
+    type: 'battle',
+    star: starId,
+    players: participants,
+    rounds,
+    forces,
+    witnesses: [],
+  });
 };
 
 export const fightBattles = (w: CombatWorld, map: GalaxyMap) => {
@@ -362,7 +382,7 @@ export const revertColonies = (w: CombatWorld, map: GalaxyMap) => {
 
 export const isBesieged = (
   colony: Pick<Colony, 'star' | 'controller'>,
-  fleets: readonly Fleet[],
+  fleets: readonly { owner: number; hex: Hex; ships: readonly { type: ShipType }[] | null }[],
   map: GalaxyMap,
 ): boolean => {
   const hex = starById(map, colony.star).hex;
@@ -370,6 +390,6 @@ export const isBesieged = (
     (f) =>
       f.owner !== colony.controller &&
       hexKey(f.hex) === hexKey(hex) &&
-      f.ships.some((s) => isWarship(s.type)),
+      (f.ships ?? []).some((s) => isWarship(s.type)),
   );
 };

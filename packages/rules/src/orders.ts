@@ -13,7 +13,7 @@ import {
   type Stance,
   SUPPLY_RANGE,
 } from './state';
-import { type GameView, starAt, starById } from './view';
+import { type GameView, ownFleets, starAt, starById } from './view';
 
 export interface MoveOrder {
   readonly type: 'move';
@@ -121,7 +121,7 @@ const validateMove = (view: GameView, fleet: Fleet, order: MoveOrder): string[] 
 
 export const validateOrders = (view: GameView, orders: readonly Order[]): string[] => {
   const errors: string[] = [];
-  const own = new Map(view.fleets.filter((f) => f.owner === view.player).map((f) => [f.id, f]));
+  const own = new Map(ownFleets(view).map((f) => [f.id, f]));
   const moves = new Map<string, MoveOrder>();
   const merged = new Set<string>();
   const built = new Set<string>();
@@ -267,7 +267,12 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       if (built.has(colony.id)) errors.push(`build: ${colony.id} has more than one build order`);
       built.add(colony.id);
       const planet = view.systems[colony.star]![colony.planet]!;
-      const { population, output } = projectColony(colony, planet);
+      const core = {
+        ...colony,
+        population: colony.population ?? 0,
+        industry: colony.industry ?? 0,
+      };
+      const { population, output } = projectColony(core, planet);
       const counts = order.items;
       if (Object.values(counts).some((n) => !Number.isInteger(n) || n! < 0)) {
         errors.push(`build: ${colony.id} has an invalid count`);
@@ -289,7 +294,7 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         errors.push(`build: ${colony.id} is conquered; its people can't be moved`);
       if (emigrants > population)
         errors.push(`build: ${colony.id} has only ${population} population to load`);
-      if (colony.industry + (counts.industry ?? 0) > population - emigrants) {
+      if (core.industry + (counts.industry ?? 0) > population - emigrants) {
         errors.push(`build: ${colony.id} can't have more Industry than population`);
       }
     }

@@ -167,10 +167,31 @@ resolution.
 - Exploring reveals the star's planets and any enemy ships or colonies there. A colony's defenses
   are hidden, apart from a Planetary Shield.
 - A second player exploring an already-drawn star sees the same card.
+
+## Fog of war
+
+Each player sees only what their own ships and colonies can see. The engine holds the full state and
+gives every player a filtered view, so nothing hidden ever reaches their screen.
+
 - **Scanners.** A player sees enemy fleets and colonies only within scanner range of their own
   assets: 2 hexes from a Scout or a colony, 1 hex from any other ship.
+- **Detail.** An enemy fleet's exact ships are shown only to a Scout within 2 hexes, or to a fleet or
+  colony at the same star. Any other sighting shows a size band: small (1–3 ships), medium (4–10)
+  or large (11+).
 - **Long-range sensing.** A Scout learns how many planets orbit every unexplored star within 2
   hexes, but not what they are. That lets players judge a star before committing a fleet to it.
+- **Memory.** An enemy fleet that drops out of sight stays on the map as a ghost marked with the turn
+  it was last seen, until the player's scanners see that hex again. Enemy colonies stay marked the
+  same way.
+- **Unexplored stars.** An enemy colony at a star the player hasn't explored shows only as enemy
+  presence at that star. Its planet and population are revealed by exploring.
+- **Colony secrets.** An enemy colony's Industry and batteries are hidden. Batteries are revealed by
+  attacking them, and the attacker remembers what it found. A Planetary Shield is always visible.
+- **Battles.** Each side in a battle sees every ship the enemy brought to it. A player with scanners
+  in range of a battle they aren't in learns only that a battle happened there.
+- **Destinations and stances** of enemy fleets are always hidden.
+- **Scores.** Other players' Victory Points stay hidden until the game ends. Eliminations are
+  announced to everyone.
 
 ## Population and Transports
 
@@ -372,3 +393,4 @@ Ideas set aside for later:
 - **Terraforming / climate control**: raising a planet one habitability class.
 - **Scorched earth**: a defender destroying a colony's own Industry while it is being attacked.
 - **Breaking off** a colony attack before all batteries are destroyed.
+- **Decoy fleets**: cheap empty fleets that disguise real strength.

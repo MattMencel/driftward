@@ -16,7 +16,7 @@ export interface Session {
   readonly logs: Readonly<Record<number, readonly GameEvent[]>>;
 }
 
-const STORAGE_KEY = 'driftward:hotseat:v2';
+const STORAGE_KEY = 'driftward:hotseat:v3';
 
 const firstAlive = (state: GameState, after = -1): number | null =>
   state.players.find((p) => p.id > after && !p.eliminated)?.id ?? null;
