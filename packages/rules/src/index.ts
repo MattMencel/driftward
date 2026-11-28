@@ -1,4 +1,5 @@
 export * from './cards';
+export * from './combat';
 export * from './decks';
 export * from './economy';
 export * from './hex';

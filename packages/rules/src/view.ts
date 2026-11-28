@@ -3,12 +3,14 @@ import { systemPlanets } from './decks';
 import { distance, type Hex } from './hex';
 import type { GalaxyMap, Star } from './map';
 import {
+  type Batteries,
   COLONY_SCANNER_RANGE,
-  SCANNER_RANGE,
   type Colony,
+  DEFAULT_STANCE,
   type Fleet,
   type GameResult,
   type GameState,
+  SCANNER_RANGE,
 } from './state';
 
 export interface PublicPlayer {
@@ -18,6 +20,8 @@ export interface PublicPlayer {
   readonly eliminated: boolean;
 }
 
+export type ColonyView = Omit<Colony, 'batteries'> & { readonly batteries: Batteries | null };
+
 export interface GameView {
   readonly player: number;
   readonly turn: number;
@@ -25,7 +29,7 @@ export interface GameView {
   readonly map: GalaxyMap;
   readonly players: readonly PublicPlayer[];
   readonly fleets: readonly Fleet[];
-  readonly colonies: readonly Colony[];
+  readonly colonies: readonly ColonyView[];
   readonly explored: readonly string[];
   readonly systems: Readonly<Record<string, readonly Planet[]>>;
   readonly result: GameResult | null;
@@ -50,7 +54,7 @@ const scanners = (state: GameState, player: number): Scanner[] => [
     .filter((f) => f.owner === player)
     .map((f) => ({ hex: f.hex, range: Math.max(...f.ships.map((s) => SCANNER_RANGE[s.type])) })),
   ...state.colonies
-    .filter((c) => c.owner === player)
+    .filter((c) => c.controller === player)
     .map((c) => ({ hex: starById(state.map, c.star).hex, range: COLONY_SCANNER_RANGE })),
 ];
 
@@ -66,13 +70,23 @@ export const viewFor = (state: GameState, player: number): GameView => {
     turn: state.turn,
     lastTurn: state.lastTurn,
     map: state.map,
-    players: state.players.map(({ id, name, entry, eliminated }) => ({ id, name, entry, eliminated })),
+    players: state.players.map(({ id, name, entry, eliminated }) => ({
+      id,
+      name,
+      entry,
+      eliminated,
+    })),
     fleets: state.fleets
       .filter((f) => f.owner === player || seen(f.hex))
-      .map((f) => (f.owner === player ? f : { ...f, destination: null, route: [] })),
-    colonies: state.colonies.filter(
-      (c) => c.owner === player || seen(starById(state.map, c.star).hex),
-    ),
+      .map((f) =>
+        f.owner === player ? f : { ...f, destination: null, route: [], stance: DEFAULT_STANCE },
+      ),
+    colonies: state.colonies
+      .filter(
+        (c) =>
+          c.owner === player || c.controller === player || seen(starById(state.map, c.star).hex),
+      )
+      .map((c) => (c.controller === player ? c : { ...c, batteries: null })),
     explored: me.explored,
     systems,
     result: state.result,

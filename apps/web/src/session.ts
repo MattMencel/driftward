@@ -1,10 +1,11 @@
 import {
   createGame,
-  resolveTurn,
+  eventsFor,
   type GameEvent,
   type GameOptions,
   type GameState,
   type Order,
+  resolveTurn,
 } from '@driftward/rules';
 
 export interface Session {
@@ -15,7 +16,7 @@ export interface Session {
   readonly logs: Readonly<Record<number, readonly GameEvent[]>>;
 }
 
-const STORAGE_KEY = 'driftward:hotseat';
+const STORAGE_KEY = 'driftward:hotseat:v2';
 
 const firstAlive = (state: GameState, after = -1): number | null =>
   state.players.find((p) => p.id > after && !p.eliminated)?.id ?? null;
@@ -24,9 +25,6 @@ export const startSession = (options: GameOptions): Session => {
   const state = createGame(options);
   return { state, current: 0, phase: 'handoff', submitted: {}, logs: {} };
 };
-
-export const eventsFor = (events: readonly GameEvent[], player: number): GameEvent[] =>
-  events.filter((e) => ('owner' in e ? e.owner === player : true));
 
 export const submitOrders = (session: Session, orders: readonly Order[]): Session => {
   const submitted = { ...session.submitted, [session.current]: orders };

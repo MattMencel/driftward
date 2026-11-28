@@ -1,4 +1,4 @@
-import { starById, type GameEvent, type GameView, type Hex } from '@driftward/rules';
+import { starById, type GameEvent, type GameView, type Hex, type Order } from '@driftward/rules';
 
 const place = (view: GameView, hex: Hex) =>
   view.map.stars.find((s) => s.hex.q === hex.q && s.hex.r === hex.r)?.name ?? 'deep space';
@@ -31,9 +31,50 @@ export const describe = (view: GameView, e: GameEvent): string => {
       const colony = view.colonies.find((c) => c.id === e.colony);
       return `${colony ? star(colony.star) : e.colony}: +${e.growth} population, ${e.output} Output`;
     }
+    case 'battle':
+      return `Battle at ${star(e.star)} between ${e.players.map((p) => view.players[p]!.name).join(' and ')} (${e.rounds} round${e.rounds === 1 ? '' : 's'})`;
+    case 'destroyed':
+      return `${view.players[e.owner]!.name} lost a ${e.unit} at ${star(e.star)}`;
+    case 'retreated':
+      return `${view.players[e.owner]!.name}'s fleet ${e.fleet} retreated from ${star(e.star)}`;
+    case 'colonyAttacked': {
+      const colony = view.colonies.find((c) => c.id === e.colony);
+      const where = colony ? star(colony.star) : e.colony;
+      return `${view.players[e.attacker]!.name} attacked the colony at ${where}${e.conquered ? ' and conquered it' : ' but it held'}`;
+    }
+    case 'attackFailed':
+      return `Attack by ${e.fleet} failed: ${e.reason}`;
+    case 'reverted': {
+      const colony = view.colonies.find((c) => c.id === e.colony);
+      return `The colony at ${colony ? star(colony.star) : e.colony} is free again`;
+    }
     case 'eliminated':
       return `${view.players[e.player]!.name} was eliminated`;
     case 'gameOver':
       return 'The game is over';
+  }
+};
+
+export const orderText = (view: GameView, o: Order): string => {
+  const star = (id: string) => starById(view.map, id).name;
+  const colonyStar = (id: string) => {
+    const colony = view.colonies.find((c) => c.id === id);
+    return colony ? star(colony.star) : id;
+  };
+  switch (o.type) {
+    case 'move':
+      return `${o.fleet} → ${star(o.destination)}${o.ships ? ` (${o.ships.length} ships)` : ''}`;
+    case 'unload':
+      return `${o.fleet} unload ${o.count} at ${star(o.target.star)}`;
+    case 'hold':
+      return `${o.fleet} hold`;
+    case 'build':
+      return `build at ${colonyStar(o.colony)}`;
+    case 'merge':
+      return `merge ${o.fleets.join(', ')}`;
+    case 'attack':
+      return `${o.fleet} attack colony at ${colonyStar(o.colony)}`;
+    case 'stance':
+      return `${o.fleet} stance: ${[o.target, o.retreat].filter(Boolean).join(', ')}`;
   }
 };

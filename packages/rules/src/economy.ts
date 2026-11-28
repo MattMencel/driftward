@@ -1,6 +1,8 @@
 import type { Planet } from './cards';
 import type { Colony } from './state';
 
+export type ColonyCore = Pick<Colony, 'population' | 'industry' | 'owner' | 'controller'>;
+
 const GROWTH_DIVISOR: Readonly<Record<Planet['habitability'], number>> = {
   prime: 4,
   marginal: 8,
@@ -18,7 +20,11 @@ export interface ColonyProjection {
   readonly output: number;
 }
 
-export const projectColony = (colony: Colony, planet: Planet): ColonyProjection => {
-  const population = colony.population + growth(colony.population, planet);
+export const isConquered = (colony: Pick<Colony, 'owner' | 'controller'>): boolean =>
+  colony.owner !== colony.controller;
+
+export const projectColony = (colony: ColonyCore, planet: Planet): ColonyProjection => {
+  const population =
+    colony.population + (isConquered(colony) ? 0 : growth(colony.population, planet));
   return { population, output: (population + colony.industry) * (planet.rich ? 2 : 1) };
 };

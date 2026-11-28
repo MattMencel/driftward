@@ -5,7 +5,7 @@ region of space, carry their people to new worlds, build industry and fleets, an
 planets. The rules engine is the referee: it resolves every phase, rolls every die and offers only
 legal orders.
 
-*Driftward* is a working title. All numbers in this document are starting values for playtesting,
+_Driftward_ is a working title. All numbers in this document are starting values for playtesting,
 not final balance.
 
 ## Goals
@@ -37,11 +37,11 @@ not final balance.
 The game runs for a fixed number of turns. Every 4th turn ends with a Production phase, except the
 final turn: a Production phase then would have nothing to spend on, so the game is scored instead.
 
-| Preset | Turns | Production phases | Rough hotseat time |
-|---|---|---|---|
-| Short | 24 | 5 | 60–90 min |
-| Standard (default) | 44 | 10 | an evening |
-| Long | 60 | 14 | a long evening, or online over days |
+| Preset             | Turns | Production phases | Rough hotseat time                  |
+| ------------------ | ----- | ----------------- | ----------------------------------- |
+| Short              | 24    | 5                 | 60–90 min                           |
+| Standard (default) | 44    | 10                | an evening                          |
+| Long               | 60    | 14                | a long evening, or online over days |
 
 Setup also accepts a custom turn count, which must be a multiple of 4.
 
@@ -61,15 +61,16 @@ range, map size) is tuned for Standard: crossing the map takes about a third of 
   onto the stars by the seed, so each class's system deck has a known size. The default mix is
   2 : 2 : 1 : 1 : 1 for M : G : K : A : B.
 
-  | Map | Stars | M (red) | G (yellow) | K (orange) | A (white) | B (blue) |
-  |---|---|---|---|---|---|---|
-  | 2 players | 31 | 9 | 9 | 5 | 4 | 4 |
-  | 3 players | 42 | 12 | 12 | 6 | 6 | 6 |
-  | 4 players | 55 | 16 | 15 | 8 | 8 | 8 |
+  | Map       | Stars | M (red) | G (yellow) | K (orange) | A (white) | B (blue) |
+  | --------- | ----- | ------- | ---------- | ---------- | --------- | -------- |
+  | 2 players | 31    | 9       | 9          | 5          | 4         | 4        |
+  | 3 players | 42    | 12      | 12         | 6          | 6         | 6        |
+  | 4 players | 55    | 16      | 15         | 8          | 8         | 8        |
 
   The mix is a game setup option. Mixes that thin out habitable or Rich worlds would make for
   harder games and richer mixes for easier ones. Difficulty presets wait on playtesting, together
   with the deck contents that decide what each class yields.
+
 - **Entry hexes.** Each player's fleet enters from a hex on the map edge: opposite corners for 2
   players, two corners and the middle of the far edge for 3, all four corners for 4. Before a player
   has a colony, their entry hex is their only source of supply range.
@@ -91,13 +92,13 @@ The decks are authored data, the same every game (`packages/rules/src/cards.ts`)
 1.5× the number of stars of its class on a default 4-player map, so some cards go undrawn and
 counting cards helps without making the late game certain.
 
-| Class | Cards | Empty | Character |
-|---|---|---|---|
-| M (red) | 24 | 1 | Plentiful but mediocre: mostly Marginal, Hostile and Barren, 2 Prime, the odd Rich Barren |
-| G (yellow) | 22 | 0 | The best odds of Prime worlds |
-| K (orange) | 12 | 2 | Mostly Marginal, an occasional Prime |
-| A (white) | 12 | 2 | Mixed habitability, a fair chance of Rich |
-| B (blue) | 12 | 2 | Barren and Hostile, often Rich, never Prime: industry stars |
+| Class      | Cards | Empty | Character                                                                                 |
+| ---------- | ----- | ----- | ----------------------------------------------------------------------------------------- |
+| M (red)    | 24    | 1     | Plentiful but mediocre: mostly Marginal, Hostile and Barren, 2 Prime, the odd Rich Barren |
+| G (yellow) | 22    | 0     | The best odds of Prime worlds                                                             |
+| K (orange) | 12    | 2     | Mostly Marginal, an occasional Prime                                                      |
+| A (white)  | 12    | 2     | Mixed habitability, a fair chance of Rich                                                 |
+| B (blue)   | 12    | 2     | Barren and Hostile, often Rich, never Prime: industry stars                               |
 
 - Cards hold 0–3 planets, mostly 1–2.
 - Population caps by habitability: Prime 50–80, Marginal 20–50, Hostile 10–20, Barren 5–15.
@@ -110,12 +111,12 @@ decks, so no client can see an undrawn card.
 
 ## Planets
 
-| Class | Growth per Production phase | Notes |
-|---|---|---|
-| Prime | +1 per 4 population | Worth 3 VP |
-| Marginal | +1 per 8 population | Worth 1 VP |
-| Hostile | none | No VP; can be settled |
-| Barren | none | No VP; needs the Barren Settlement tech to settle |
+| Class    | Growth per Production phase | Notes                                             |
+| -------- | --------------------------- | ------------------------------------------------- |
+| Prime    | +1 per 4 population         | Worth 3 VP                                        |
+| Marginal | +1 per 8 population         | Worth 1 VP                                        |
+| Hostile  | none                        | No VP; can be settled                             |
+| Barren   | none                        | No VP; needs the Barren Settlement tech to settle |
 
 - Each planet has a population cap. Population above the cap at the end of a Production phase is lost.
 - A **Rich** planet doubles the Output of its colony.
@@ -214,11 +215,11 @@ Drives and Industry have 3 levels and Arms has 4. Most levels offer two technolo
 cheaper modest one and a pricier strong one. Buying any technology at one level opens the next level
 of that track.
 
-| Track | Level 1 | Level 2 | Level 3 |
-|---|---|---|---|
-| Drives | Ion Drive: speed 3 · Supply Relays: supply range 12 · Scout Engines: Scouts +1 speed | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3 | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
-| Arms | Defense Battery · Cruiser | Heavy Battery · Dreadnought | Fortress · Fire Control: a second shot after a miss |
-| Industry | Barren Settlement · Habitat: higher population caps | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap |
+| Track    | Level 1                                                                              | Level 2                                                                        | Level 3                                                                 |
+| -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Drives   | Ion Drive: speed 3 · Supply Relays: supply range 12 · Scout Engines: Scouts +1 speed | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3      | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
+| Arms     | Defense Battery · Cruiser                                                            | Heavy Battery · Dreadnought                                                    | Fortress · Fire Control: a second shot after a miss                     |
+| Industry | Barren Settlement · Habitat: higher population caps                                  | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap                                     |
 
 Arms level 4 offers Hardened Hulls (each shot from an enemy without Fire Control has a 50% chance
 of having no effect) and the Planetary Shield.
@@ -237,16 +238,16 @@ Names and effects are placeholders until implementation.
 
 ## Ships and defenses
 
-| Unit | Role | Unlock |
-|---|---|---|
-| Scout | Fast, unarmed, long scanner range, no supply limit | Start |
-| Transport | Carries 1 unit of population, unarmed | Start |
-| Frigate | Light warship | Start |
-| Cruiser | Medium warship | Arms 1 |
-| Dreadnought | Heavy warship | Arms 2 |
-| Defense Battery | Light colony defense | Arms 1 |
-| Heavy Battery | Medium colony defense | Arms 2 |
-| Fortress | Heavy colony defense | Arms 3 |
+| Unit             | Role                                                            | Unlock |
+| ---------------- | --------------------------------------------------------------- | ------ |
+| Scout            | Fast, unarmed, long scanner range, no supply limit              | Start  |
+| Transport        | Carries 1 unit of population, unarmed                           | Start  |
+| Frigate          | Light warship                                                   | Start  |
+| Cruiser          | Medium warship                                                  | Arms 1 |
+| Dreadnought      | Heavy warship                                                   | Arms 2 |
+| Defense Battery  | Light colony defense                                            | Arms 1 |
+| Heavy Battery    | Medium colony defense                                           | Arms 2 |
+| Fortress         | Heavy colony defense                                            | Arms 3 |
 | Planetary Shield | Makes attacks on the colony much less effective; one per colony | Arms 4 |
 
 Warships and batteries come in three classes, and the combat matrix works by class: a Defense
@@ -264,35 +265,55 @@ only a large colony can build a Dreadnought. That pushes players to grow a stron
 
 ## Combat
 
-- A battle is fought at every star that holds warships of more than one player.
-- If neither side has a warship, nothing happens.
-- A battle is a series of rounds. In each round, every warship picks an enemy target and rolls one
-  d6 against the warship-vs-target matrix. All hits in a round land at the same time.
-- **The matrix.** Each class is strong against smaller targets and weak against bigger ones. The
-  largest ships destroy unarmed ships automatically. In the most lopsided matchups the smaller ship
-  has no effect at all. Values are set in playtesting.
-- Between rounds, either side may retreat. A retreating fleet moves to an adjacent hex chosen by its
-  opponent.
-- A side whose warships are all gone loses its unarmed ships at that star, unless they retreat.
-- The battle ends when only one side remains or one side retreats.
+- A battle is fought at every star where more than one player has ships and at least one of them
+  has warships. With three or more players at one star it is a free-for-all.
+- A battle is a series of rounds, at most 10 per turn. In each round every warship picks an enemy
+  target and rolls one d6 against the matrix. All hits in a round land at the same time. A battle
+  still undecided after 10 rounds carries on next turn.
+- **The matrix.** A roll at or under the number kills the target. Starting values, tuned in
+  playtesting:
+
+  | Attacker \ Target                | Unarmed   | Light | Medium | Heavy     |
+  | -------------------------------- | --------- | ----- | ------ | --------- |
+  | Light (Frigate, Defense Battery) | 1–4       | 1–2   | 1      | no effect |
+  | Medium (Cruiser, Heavy Battery)  | 1–5       | 1–3   | 1–2    | 1         |
+  | Heavy (Dreadnought, Fortress)    | automatic | 1–4   | 1–3    | 1–2       |
+
+- **Stance.** Orders are given in advance, so every fleet has a standing stance that the battle
+  follows. A stance can be changed at any time, even in deep space.
+  - **Target priority:** Warships first (the default) or Unarmed first. Shots go to the biggest
+    class of the preferred kind and are spread across ships of that class.
+  - **Retreat:** Never (the default), When losing (after a round in which the fleet's side lost
+    more warships than any enemy), or Immediately (before the first round, if any enemy warship is
+    present).
+- A retreating fleet moves to the adjacent hex worst for it, chosen by the engine on the
+  opponent's behalf, then flies automatically toward its owner's nearest colony or entry hex.
+- A side whose warships are all gone loses its unarmed ships at that star, unless their stance
+  lets them retreat.
 - Fire Control (Arms 3) gives every warship a second shot at the same target after a miss.
 - Hardened Hulls (Arms 4) give each incoming shot from an enemy without Fire Control a 50% chance
   of having no effect.
 
 ## Colony attack and conquest
 
-- Colonies are attacked only after every enemy warship in the system is gone or has retreated.
-- Every battery (Defense, Heavy and Fortress) must be destroyed before a colony can be taken. Batteries fight
-  with the same combat rules, but neither side may retreat. The attacker may break off at the end of any round.
-- **Planetary Shield.** Every shot at a shielded colony, or at its batteries, rolls on the matrix
-  one class weaker than the attacker really is: a Dreadnought fires as a Cruiser, a Cruiser as a
-  Frigate, and a Frigate has no effect. A shield slows a siege rather than preventing it.
+- Attacking a colony takes an **attack order** naming it. It can be given together with a move that
+  arrives this turn. It goes ahead only if no enemy warships remain in the system after the ship
+  battle, and all of the attacker's warships at the star take part.
+- Every battery (Defense, Heavy and Fortress) must be destroyed before a colony can be taken.
+  Batteries fight with the same matrix, firing back at the attacking warships, for up to 10 rounds.
+- **Planetary Shield.** Every shot at a shielded colony's batteries rolls on the matrix one class
+  weaker than the attacker really is: a Dreadnought fires as a Cruiser, a Cruiser as a Frigate, and
+  a Frigate has no effect. A shield slows a siege rather than preventing it. Open question: as
+  written, a shielded colony with no batteries falls to any attack.
 - **Siege.** A colony with an enemy warship in its system is besieged. It can't build ships or
   Transports, but it can build defenses, Industry and research.
-- **Conquest.** A conquered colony produces Output for its conqueror from the next Production phase
-  on. Its population doesn't grow and can't be moved to other planets.
-- A conquered colony returns to its original owner as soon as no enemy warship remains in its system.
-- The defender may destroy a colony's own Industry at the end of any round in which it is attacked.
+- **Conquest.** A conquered colony keeps its owner but gets a new controller: the conqueror. It
+  produces Output and scores for its controller, and can build for them. Its population doesn't
+  grow and can't be moved or mixed with the controller's own people.
+- A conquered colony returns to its owner as soon as its controller has no warship in its system.
+  A third player can take it by attacking it in turn.
+- A player is eliminated only when they have no fleets and neither own nor control any colony. An
+  owner whose colonies are all occupied stays in the game, since those colonies can revert.
 
 ## Victory
 
@@ -349,3 +370,5 @@ Ideas set aside for later:
 - **Home-defence ships**: cheap warships without star drives that can never leave the system that
   built them, one per class (light, medium, heavy).
 - **Terraforming / climate control**: raising a planet one habitability class.
+- **Scorched earth**: a defender destroying a colony's own Industry while it is being attacked.
+- **Breaking off** a colony attack before all batteries are destroyed.

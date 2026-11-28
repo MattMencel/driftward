@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-  STARTING_FLEET,
   createGame,
   distance,
+  type GameState,
   neighbors,
+  type Order,
   resolveTurn,
+  STARTING_FLEET,
   validateOrders,
   viewFor,
-  type GameState,
-  type Order,
 } from '../src';
-import { explored, fleetOf, game, nearStar, offStarNeighbour, settleableStar, withFleet } from './helpers';
+import {
+  explored,
+  fleetOf,
+  game,
+  nearStar,
+  offStarNeighbour,
+  settleableStar,
+  withFleet,
+} from './helpers';
 
 const pass = (state: GameState, orders: Record<number, Order[]> = {}) => resolveTurn(state, orders);
 
@@ -45,8 +53,12 @@ describe('order validation', () => {
     const star = nearStar(state, 0);
     state = withFleet(state, fleet.id, { hex: star.hex });
     const view = viewFor(state, 0);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: 'nowhere' }])).not.toEqual([]);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: star.id }]).join()).toMatch(/leaving/);
+    expect(
+      validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: 'nowhere' }]),
+    ).not.toEqual([]);
+    expect(
+      validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: star.id }]).join(),
+    ).toMatch(/leaving/);
   });
 
   it('keeps warships and transports inside supply range, but not scouts', () => {
@@ -55,8 +67,12 @@ describe('order validation', () => {
     const scouts = fleet.ships.filter((s) => s.type === 'scout').map((s) => s.id);
     const far = state.map.stars.find((s) => distance(s.hex, fleet.hex) >= 12)!;
     const view = viewFor(state, 0);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id }]).join()).toMatch(/supply/);
-    expect(validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id, ships: scouts }])).toEqual([]);
+    expect(
+      validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id }]).join(),
+    ).toMatch(/supply/);
+    expect(
+      validateOrders(view, [{ type: 'move', fleet: fleet.id, destination: far.id, ships: scouts }]),
+    ).toEqual([]);
   });
 
   it('gives no orders to a fleet in deep space', () => {
@@ -66,16 +82,20 @@ describe('order validation', () => {
     const space = offStarNeighbour(state, star.hex);
     state = withFleet(state, fleet.id, { hex: space, destination: star.id, route: [star.hex] });
     const other = state.map.stars.find((s) => s.id !== star.id && distance(s.hex, space) <= 4)!;
-    expect(validateOrders(viewFor(state, 0), [{ type: 'move', fleet: fleet.id, destination: other.id }]).join()).toMatch(
-      /deep space/,
-    );
+    expect(
+      validateOrders(viewFor(state, 0), [
+        { type: 'move', fleet: fleet.id, destination: other.id },
+      ]).join(),
+    ).toMatch(/deep space/);
   });
 
   it('only allows building on Production turns', () => {
     const state = game();
-    expect(validateOrders(viewFor(state, 0), [{ type: 'build', colony: 'c1', items: { scout: 1 } }]).join()).toMatch(
-      /no Production phase/,
-    );
+    expect(
+      validateOrders(viewFor(state, 0), [
+        { type: 'build', colony: 'c1', items: { scout: 1 } },
+      ]).join(),
+    ).toMatch(/no Production phase/);
   });
 });
 
@@ -102,8 +122,18 @@ describe('movement and exploration', () => {
     )!;
     const before = offStarNeighbour(state, star.hex);
     const beyond = neighbors(star.hex).find((n) => distance(n, before) === 2 && clear(n))!;
-    state = withFleet(state, mine.id, { hex: before, destination: 'elsewhere', route: [star.hex, beyond] });
-    state = withFleet(state, fleetOf(state, 1).id, { hex: star.hex });
+    const scoutsOnly = (f: ReturnType<typeof fleetOf>) => f.ships.filter((s) => s.type === 'scout');
+    state = explored(state, 0, star);
+    state = withFleet(state, mine.id, {
+      hex: before,
+      destination: 'elsewhere',
+      route: [star.hex, beyond],
+      ships: scoutsOnly(mine),
+    });
+    state = withFleet(state, fleetOf(state, 1).id, {
+      hex: star.hex,
+      ships: scoutsOnly(fleetOf(state, 1)),
+    });
     const { state: next, events } = pass(state);
     expect(fleetOf(next, 0).hex).toEqual(star.hex);
     expect(fleetOf(next, 0).route).toEqual([beyond]);
@@ -116,7 +146,9 @@ describe('movement and exploration', () => {
   it('hides a fleet destination from other players', () => {
     let state = game();
     const fleet = fleetOf(state, 0);
-    state = pass(state, { 0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0, 4).id }] }).state;
+    state = pass(state, {
+      0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0, 4).id }],
+    }).state;
     state = withFleet(state, fleetOf(state, 1).id, { hex: fleetOf(state, 0).hex });
     const enemyView = viewFor(state, 1).fleets.find((f) => f.owner === 0)!;
     expect(enemyView.destination).toBeNull();
@@ -127,7 +159,11 @@ describe('movement and exploration', () => {
     let state = game();
     const fleet = fleetOf(state, 0);
     const star = nearStar(state, 0);
-    state = withFleet(state, fleet.id, { hex: offStarNeighbour(state, star.hex), route: [star.hex], destination: star.id });
+    state = withFleet(state, fleet.id, {
+      hex: offStarNeighbour(state, star.hex),
+      route: [star.hex],
+      destination: star.id,
+    });
     const { state: next, events } = pass(state);
     expect(next.players[0]!.explored).toContain(star.id);
     expect(viewFor(next, 0).systems[star.id]).toBeDefined();
@@ -165,7 +201,14 @@ describe('colonies and production', () => {
     state = explored(state, 0, star);
     state = withFleet(state, fleetOf(state, 0).id, { hex: star.hex });
     const result = pass(state, {
-      0: [{ type: 'unload', fleet: fleetOf(state, 0).id, target: { star: star.id, planet }, count: 20 }],
+      0: [
+        {
+          type: 'unload',
+          fleet: fleetOf(state, 0).id,
+          target: { star: star.id, planet },
+          count: 20,
+        },
+      ],
     });
     return { ...result, star, planet };
   };
@@ -175,7 +218,9 @@ describe('colonies and production', () => {
     expect(state.colonies).toEqual([
       expect.objectContaining({ owner: 0, star: star.id, planet, population: 20, industry: 0 }),
     ]);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'unloaded', founded: true, count: 20 }));
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'unloaded', founded: true, count: 20 }),
+    );
     expect(fleetOf(state, 0).ships.filter((s) => s.type === 'transport')).toHaveLength(10);
   });
 
@@ -183,7 +228,11 @@ describe('colonies and production', () => {
     let state = game();
     const { star, planet } = settleableStar(state);
     state = explored(explored(state, 0, star), 1, star);
-    state = withFleet(withFleet(state, fleetOf(state, 0).id, { hex: star.hex }), fleetOf(state, 1).id, { hex: star.hex });
+    state = withFleet(
+      withFleet(state, fleetOf(state, 0).id, { hex: star.hex }),
+      fleetOf(state, 1).id,
+      { hex: star.hex },
+    );
     const target = { star: star.id, planet };
     const { state: next, events } = pass(state, {
       0: [{ type: 'unload', fleet: fleetOf(state, 0).id, target, count: 5 }],
@@ -200,13 +249,17 @@ describe('colonies and production', () => {
     const colony = state.colonies[0]!;
     const view = viewFor(state, 0);
     const planet = view.systems[colony.star]![colony.planet]!;
-    const grown = colony.population + Math.floor(colony.population / (planet.habitability === 'prime' ? 4 : 8));
+    const grown =
+      colony.population + Math.floor(colony.population / (planet.habitability === 'prime' ? 4 : 8));
     const order: Order = { type: 'build', colony: colony.id, items: { frigate: 1, transport: 2 } };
     expect(validateOrders(view, [order])).toEqual([]);
     const { state: next, events } = pass(state, { 0: [order] });
     expect(next.colonies[0]!.population).toBe(Math.min(grown - 2, planet.cap));
     expect(events).toContainEqual(expect.objectContaining({ type: 'produced', colony: colony.id }));
-    const built = next.fleets.filter((f) => f.owner === 0).flatMap((f) => f.ships).filter((s) => s.type === 'frigate');
+    const built = next.fleets
+      .filter((f) => f.owner === 0)
+      .flatMap((f) => f.ships)
+      .filter((s) => s.type === 'frigate');
     expect(built).toHaveLength(3);
   });
 
@@ -215,7 +268,9 @@ describe('colonies and production', () => {
     state = pass(pass(state).state).state;
     const colony = state.colonies[0]!;
     expect(
-      validateOrders(viewFor(state, 0), [{ type: 'build', colony: colony.id, items: { frigate: 50 } }]).join(),
+      validateOrders(viewFor(state, 0), [
+        { type: 'build', colony: colony.id, items: { frigate: 50 } },
+      ]).join(),
     ).toMatch(/Output/);
   });
 });
@@ -224,7 +279,9 @@ describe('game flow', () => {
   it('resolves the same orders the same way every time', () => {
     const state = game(77);
     const fleet = fleetOf(state, 0);
-    const orders = { 0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0).id } as Order] };
+    const orders = {
+      0: [{ type: 'move', fleet: fleet.id, destination: nearStar(state, 0).id } as Order],
+    };
     expect(pass(state, orders)).toEqual(pass(state, orders));
   });
 

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
+  DEFAULT_STANCE,
   PRICES,
+  isWarship,
   inSupply,
   isProductionTurn,
   nebulaSet,
@@ -20,9 +22,10 @@ import {
   type MoveOrder,
   type Order,
   type ShipType,
+  type Stance,
 } from '@driftward/rules';
 import { Board } from './Board';
-import { describe } from './describe';
+import { describe, orderText } from './describe';
 import { PLAYER_CSS } from './hexmath';
 import type { Session } from './session';
 
@@ -142,6 +145,24 @@ export const OrdersScreen = ({
   const loaded = fleet ? fleet.ships.filter((s) => s.type === 'transport' && s.loaded).length : 0;
   const unload = fleet ? fleetOrder(orders, 'unload', fleet.id) : undefined;
   const production = isProductionTurn(view.turn, view.lastTurn);
+  const pendingStance = fleet ? fleetOrder(orders, 'stance', fleet.id) : undefined;
+  const stance: Stance = fleet
+    ? {
+        target: pendingStance?.target ?? fleet.stance.target,
+        retreat: pendingStance?.retreat ?? fleet.stance.retreat,
+      }
+    : DEFAULT_STANCE;
+  const setStance = (change: Partial<Stance>) => {
+    if (!fleet) return;
+    const next = { ...stance, ...change };
+    const rest = without(orders, 'stance', fleet.id);
+    const same = next.target === fleet.stance.target && next.retreat === fleet.stance.retreat;
+    setOrders(same ? rest : [...rest, { type: 'stance', fleet: fleet.id, ...next }]);
+  };
+  const armed = fleet ? fleet.ships.some((s) => isWarship(s.type)) : false;
+  const enemyColonies = endStar
+    ? view.colonies.filter((c) => c.star === endStar.id && c.controller !== view.player)
+    : [];
   const log = session.logs[view.player] ?? [];
 
   return (
@@ -238,6 +259,57 @@ export const OrdersScreen = ({
                 {fleetOrder(orders, 'hold', fleet.id) ? 'Cancel hold' : 'Hold here'}
               </button>
             )}
+            <div className="split">
+              <label>
+                Target
+                <select
+                  value={stance.target}
+                  onChange={(e) => setStance({ target: e.target.value as Stance['target'] })}
+                >
+                  <option value="warships">Warships first</option>
+                  <option value="unarmed">Unarmed first</option>
+                </select>
+              </label>
+              <label>
+                Retreat
+                <select
+                  value={stance.retreat}
+                  onChange={(e) => setStance({ retreat: e.target.value as Stance['retreat'] })}
+                >
+                  <option value="never">Never</option>
+                  <option value="losing">When losing</option>
+                  <option value="immediately">Immediately</option>
+                </select>
+              </label>
+            </div>
+            {armed && endStar && enemyColonies.length > 0 && (
+              <div className="attack">
+                {enemyColonies.map((c) => {
+                  const active = orders.some(
+                    (o) => o.type === 'attack' && o.fleet === fleet.id && o.colony === c.id,
+                  );
+                  return (
+                    <button
+                      key={c.id}
+                      className={active ? 'primary' : ''}
+                      onClick={() =>
+                        setOrders(
+                          active
+                            ? without(orders, 'attack', fleet.id)
+                            : [
+                                ...without(orders, 'attack', fleet.id),
+                                { type: 'attack', fleet: fleet.id, colony: c.id },
+                              ],
+                        )
+                      }
+                    >
+                      {active ? 'Cancel attack on ' : 'Attack '}
+                      {view.players[c.controller]!.name}'s colony at {endStar.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {loaded > 0 && endStar && view.systems[endStar.id] && (
               <div className="unload">
                 <p>
@@ -289,11 +361,11 @@ export const OrdersScreen = ({
           </section>
         )}
 
-        {view.colonies.some((c) => c.owner === view.player) && (
+        {view.colonies.some((c) => c.controller === view.player) && (
           <section>
             <h3>Colonies</h3>
             {view.colonies
-              .filter((c) => c.owner === view.player)
+              .filter((c) => c.controller === view.player)
               .map((c) => {
                 const planet = view.systems[c.star]![c.planet]!;
                 const projection = projectColony(c, planet);
@@ -348,17 +420,7 @@ export const OrdersScreen = ({
           <ul className="orders">
             {orders.map((o, i) => (
               <li key={i}>
-                <span>
-                  {o.type === 'move'
-                    ? `${o.fleet} → ${starById(view.map, o.destination).name}${o.ships ? ` (${o.ships.length} ships)` : ''}`
-                    : o.type === 'unload'
-                      ? `${o.fleet} unload ${o.count} at ${starById(view.map, o.target.star).name}`
-                      : o.type === 'hold'
-                        ? `${o.fleet} hold`
-                        : o.type === 'build'
-                          ? `build at ${o.colony}`
-                          : `merge ${o.fleets.join(', ')}`}
-                </span>
+                <span>{orderText(view, o)}</span>
                 <button onClick={() => setOrders(orders.filter((_, j) => j !== i))}>✕</button>
               </li>
             ))}
