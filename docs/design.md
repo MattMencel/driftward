@@ -245,7 +245,38 @@ of that track.
 Arms level 4 offers Hardened Hulls (each shot from an enemy without Fire Control has a 50% chance
 of having no effect) and the Planetary Shield.
 
-Names and effects are placeholders until implementation.
+Starting numbers, to be tuned in playtesting:
+
+| Technology         | Cost                   | Needs         | Effect                                   |
+| ------------------ | ---------------------- | ------------- | ---------------------------------------- |
+| Ion Drive          | 30                     |               | Speed 3                                  |
+| Supply Relays      | 15                     |               | Supply range 12                          |
+| Scout Engines      | 10                     |               | +1 speed for fleets made only of Scouts  |
+| Fusion Drive       | 60, 45 after Ion Drive |               | Speed 4                                  |
+| Free Range         | 40                     | Ion Drive     | Unlimited supply range                   |
+| Warp Drive         | 100, 75 after Fusion   |               | Speed 6                                  |
+| Subspace Comms     | 50                     |               | Fleets in deep space take orders         |
+| Defense Battery    | 15                     |               | Build Defense Batteries                  |
+| Cruiser            | 30                     |               | Build Cruisers                           |
+| Heavy Battery      | 40, 30 after Defense   |               | Build Heavy Batteries                    |
+| Dreadnought        | 70, 55 after Cruiser   | Adv. Industry | Build Dreadnoughts                       |
+| Fortress           | 80                     | Adv. Industry | Build Fortresses                         |
+| Fire Control       | 60                     |               | Warships fire a second shot after a miss |
+| Hardened Hulls     | 80                     |               | Half of hits on your ships fail          |
+| Planetary Shield   | 100                    |               | Build Planetary Shields                  |
+| Barren Settlement  | 20                     |               | Transports can settle Barren worlds      |
+| Habitat            | 40                     |               | Population caps +25%                     |
+| Advanced Industry  | 50                     |               | Industry cap 2 per population            |
+| Deep Habitat       | 60, 45 after Habitat   |               | Population caps +50% (replaces Habitat)  |
+| Automated Industry | 80                     |               | No Industry cap                          |
+
+- A level opens once a technology from the level below was owned at the start of the Production
+  phase, so a player can't climb two levels in one phase.
+- A payment can't exceed what a technology still costs. A technology completed in a phase can be
+  used for builds in that same phase.
+- Fire Control applies to warships only, not batteries. Hardened Hulls protect ships only, not
+  batteries, and don't work against a shooter who has Fire Control.
+- Research is private: players see only their own technologies.
 
 - **Two costs.** A technology has a one-time research cost. A ship or defense technology grants
   the ability to build that unit, and every unit built afterwards has its own price.
@@ -279,7 +310,8 @@ Batteries are cheaper than the warship of the same class because they can't move
 - Units of the same owner in one hex can be grouped into a fleet and given orders as one.
 - A star hex can hold any number of ships.
 
-**Prices.** Prices rise steeply with size. Transports are very cheap, because population moves one
+**Prices.** Starting prices: Transport 1, Scout 3, Frigate 6, Cruiser 12, Dreadnought 24,
+Industry 4, Defense Battery 4, Heavy Battery 8, Fortress 16, Planetary Shield 20. Prices rise steeply with size. Transports are very cheap, because population moves one
 unit at a time. Prices are tuned against colony income: an average colony affords about one Frigate
 per Production phase. A unit is paid for by one colony in one phase, and unspent Output is lost, so
 only a large colony can build a Dreadnought. That pushes players to grow a strong capital.

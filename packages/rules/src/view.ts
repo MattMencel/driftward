@@ -2,6 +2,7 @@ import type { Planet } from './cards';
 import { type DeckState, revealSystem, systemPlanets } from './decks';
 import { distance, type Hex, hexKey } from './hex';
 import type { GalaxyMap, Star } from './map';
+import type { Research } from './research';
 import {
   type Batteries,
   COLONY_SCANNER_RANGE,
@@ -59,6 +60,7 @@ export interface GameView {
   readonly explored: readonly string[];
   readonly systems: Readonly<Record<string, readonly Planet[]>>;
   readonly sensed: Readonly<Record<string, number>>;
+  readonly research: Research;
   readonly result: GameResult | null;
 }
 
@@ -242,6 +244,7 @@ export const viewFor = (state: GameState, player: number): GameView => {
     explored: me.explored,
     systems,
     sensed,
+    research: me.research,
     result: state.result,
   };
 };

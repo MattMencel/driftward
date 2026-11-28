@@ -203,6 +203,25 @@ input[type="number"] {
   padding: 4px 0;
 }
 
+.track {
+  margin: 4px 0;
+}
+
+.techs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.techs li.owned span:first-child {
+  color: var(--accent);
+}
+
+.techs li.locked {
+  color: var(--muted);
+}
+
 @media (max-width: 720px) {
   .game {
     flex-direction: column;

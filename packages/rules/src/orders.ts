@@ -1,17 +1,29 @@
 import { isBesieged } from './combat';
 import { isConquered, projectColony } from './economy';
 import { distance, type Hex } from './hex';
+import {
+  fleetSpeed,
+  has,
+  industryCap,
+  type Payments,
+  payResearch,
+  remainingCost,
+  researchBlocker,
+  supplyRange,
+  TECHS,
+  type TechId,
+  UNIT_TECH,
+} from './research';
 import { nebulaSet, planRoute, stepsThisTurn } from './routes';
 import {
-  BASE_SPEED,
   type BuildItem,
   type Fleet,
   isProductionTurn,
   isWarship,
   type PlanetRef,
   PRICES,
+  type ShipType,
   type Stance,
-  SUPPLY_RANGE,
 } from './state';
 import { type GameView, ownFleets, starAt, starById } from './view';
 
@@ -57,6 +69,7 @@ export interface BuildOrder {
   readonly type: 'build';
   readonly colony: string;
   readonly items: Partial<Record<BuildItem, number>>;
+  readonly research?: Payments;
 }
 
 export type Order =
@@ -79,12 +92,23 @@ export const supplySources = (view: GameView): Hex[] => {
 };
 
 export const inSupply = (view: GameView, hex: Hex): boolean =>
-  supplySources(view).some((s) => distance(s, hex) <= SUPPLY_RANGE);
+  supplySources(view).some((s) => distance(s, hex) <= supplyRange(view.research));
 
-export const speedOf = (_view: Pick<GameView, 'player'>): number => BASE_SPEED;
+export const speedOf = (
+  view: Pick<GameView, 'research'>,
+  ships: readonly { readonly type: ShipType }[],
+): number => fleetSpeed(view.research, ships);
 
 export const canTakeOrders = (view: GameView, fleet: Fleet): boolean =>
-  sameHex(fleet.hex, view.players[fleet.owner]!.entry) || starAt(view.map, fleet.hex) !== undefined;
+  has(view.research, 'subspaceComms') ||
+  sameHex(fleet.hex, view.players[fleet.owner]!.entry) ||
+  starAt(view.map, fleet.hex) !== undefined;
+
+export const researchAfter = (view: Pick<GameView, 'research'>, orders: readonly Order[]) =>
+  payResearch(
+    view.research,
+    orders.flatMap((o) => (o.type === 'build' && o.research ? [o.research] : [])),
+  ).research;
 
 export const movingShips = (fleet: Fleet, order: MoveOrder) =>
   order.ships ? fleet.ships.filter((s) => order.ships!.includes(s.id)) : fleet.ships;
@@ -94,9 +118,10 @@ export const routeFor = (view: GameView, fleet: Fleet, order: MoveOrder): Hex[] 
     (id) => view.map.stars.find((s) => s.id === id)?.hex,
   );
   if (stops.some((h) => !h)) return null;
-  const supplied = movingShips(fleet, order).some((s) => s.type !== 'scout');
+  const moving = movingShips(fleet, order);
+  const supplied = moving.some((s) => s.type !== 'scout');
   return planRoute(view.map, fleet.hex, stops as Hex[], {
-    speed: speedOf(view),
+    speed: speedOf(view, moving),
     ...(supplied ? { allowed: (h: Hex) => inSupply(view, h) } : {}),
   });
 };
@@ -210,7 +235,7 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         errors.push(`unload: that planet is not known to you`);
         continue;
       }
-      if (planet.habitability === 'barren')
+      if (planet.habitability === 'barren' && !has(view.research, 'barrenSettlement'))
         errors.push(`unload: barren worlds need Barren Settlement`);
       const holder = view.colonies.find(
         (c) => c.star === order.target.star && c.planet === order.target.planet,
@@ -221,7 +246,8 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
         errors.push(`unload: populations can't be mixed with a conquered colony`);
       const held = orders.some((o) => o.type === 'hold' && o.fleet === fleet.id);
       const route = move ? routeFor(view, fleet, move) : held ? [] : fleet.route;
-      const steps = route ? stepsThisTurn(route, speedOf(view), nebulaSet(view.map)) : 0;
+      const speed = speedOf(view, move ? movingShips(fleet, move) : fleet.ships);
+      const steps = route ? stepsThisTurn(route, speed, nebulaSet(view.map)) : 0;
       const end = route && steps > 0 ? route[steps - 1]! : fleet.hex;
       if (!sameHex(end, starById(view.map, order.target.star).hex)) {
         errors.push(`unload: ${fleet.id} does not end this turn at that star`);
@@ -249,7 +275,8 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       const move = moves.get(fleet.id);
       const held = orders.some((o) => o.type === 'hold' && o.fleet === fleet.id);
       const route = move ? routeFor(view, fleet, move) : held ? [] : fleet.route;
-      const steps = route ? stepsThisTurn(route, speedOf(view), nebulaSet(view.map)) : 0;
+      const speed = speedOf(view, move ? movingShips(fleet, move) : fleet.ships);
+      const steps = route ? stepsThisTurn(route, speed, nebulaSet(view.map)) : 0;
       const end = route && steps > 0 ? route[steps - 1]! : fleet.hex;
       if (!sameHex(end, starById(view.map, colony.star).hex)) {
         errors.push(`attack: ${fleet.id} does not end this turn at that colony`);
@@ -257,6 +284,8 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
     }
   }
 
+  const after = researchAfter(view, orders);
+  const paying: Partial<Record<TechId, number>> = {};
   for (const order of orders) {
     if (order.type === 'build') {
       if (!isProductionTurn(view.turn, view.lastTurn)) {
@@ -280,30 +309,54 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       };
       const { population, output } = projectColony(core, planet);
       const counts = order.items;
-      if (Object.values(counts).some((n) => !Number.isInteger(n) || n! < 0)) {
+      const research = order.research ?? {};
+      if (
+        [...Object.values(counts), ...Object.values(research)].some(
+          (n) => !Number.isInteger(n) || n! < 0,
+        )
+      ) {
         errors.push(`build: ${colony.id} has an invalid count`);
         continue;
       }
-      const cost = (Object.keys(counts) as BuildItem[]).reduce(
-        (sum, k) => sum + PRICES[k] * counts[k]!,
-        0,
-      );
+      const cost =
+        (Object.keys(counts) as BuildItem[]).reduce((sum, k) => sum + PRICES[k] * counts[k]!, 0) +
+        Object.values(research).reduce((sum, n) => sum + n!, 0);
       if (cost > output) errors.push(`build: ${colony.id} spends ${cost} of ${output} Output`);
+      for (const id of Object.keys(research) as TechId[]) {
+        if (!(id in TECHS)) errors.push(`research: unknown technology ${id}`);
+        else paying[id] = (paying[id] ?? 0) + research[id]!;
+      }
+      for (const item of Object.keys(counts) as BuildItem[]) {
+        const needs = UNIT_TECH[item];
+        if (needs && (counts[item] ?? 0) > 0 && !has(after, needs))
+          errors.push(`build: ${item} needs ${TECHS[needs].name}`);
+      }
+      if ((counts.shield ?? 0) > (colony.shield ? 0 : 1))
+        errors.push(`build: ${colony.id} can have only one Planetary Shield`);
       const emigrants = counts.transport ?? 0;
-      if (
-        isBesieged(colony, view.fleets, view.map) &&
-        (emigrants > 0 || (counts.scout ?? 0) > 0 || (counts.frigate ?? 0) > 0)
-      ) {
+      const ships = (['transport', 'scout', 'frigate', 'cruiser', 'dreadnought'] as const).some(
+        (k) => (counts[k] ?? 0) > 0,
+      );
+      if (isBesieged(colony, view.fleets, view.map) && ships) {
         errors.push(`build: ${colony.id} is besieged and can't build ships`);
       }
       if (isConquered(colony) && emigrants > 0)
         errors.push(`build: ${colony.id} is conquered; its people can't be moved`);
       if (emigrants > population)
         errors.push(`build: ${colony.id} has only ${population} population to load`);
-      if (core.industry + (counts.industry ?? 0) > population - emigrants) {
-        errors.push(`build: ${colony.id} can't have more Industry than population`);
+      if (core.industry + (counts.industry ?? 0) > industryCap(after, population - emigrants)) {
+        errors.push(`build: ${colony.id} has more Industry than its population supports`);
       }
     }
+  }
+  for (const id of Object.keys(paying) as TechId[]) {
+    if (!(id in TECHS)) continue;
+    const blocker = researchBlocker(view.research, id);
+    if (blocker) errors.push(`research: ${blocker}`);
+    else if (paying[id]! > remainingCost(view.research, id))
+      errors.push(
+        `research: ${TECHS[id].name} needs only ${remainingCost(view.research, id)} more Output`,
+      );
   }
 
   return errors;

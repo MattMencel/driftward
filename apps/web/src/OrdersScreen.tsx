@@ -1,9 +1,11 @@
 import {
   type BuildItem,
+  canTakeOrders,
   DEFAULT_STANCE,
   type Fleet,
   type GameView,
   type Hex,
+  has,
   inSupply,
   isProductionTurn,
   isWarship,
@@ -12,8 +14,10 @@ import {
   type Order,
   ownFleets,
   PRICES,
+  populationCap,
   projectColony,
   rectangle,
+  researchAfter,
   routeFor,
   type ShipType,
   type Stance,
@@ -21,6 +25,7 @@ import {
   starAt,
   starById,
   stepsThisTurn,
+  UNIT_TECH,
   validateOrders,
   viewFor,
 } from '@driftward/rules';
@@ -28,10 +33,22 @@ import { useMemo, useState } from 'react';
 import { Board } from './Board';
 import { describe, orderText } from './describe';
 import { PLAYER_CSS } from './hexmath';
+import { ResearchPanel, ResearchPayments } from './ResearchPanel';
 import type { Session } from './session';
 
-const SHIP_TYPES: ShipType[] = ['scout', 'frigate', 'transport'];
-const BUILD_ITEMS: BuildItem[] = ['transport', 'scout', 'frigate', 'industry'];
+const SHIP_TYPES: ShipType[] = ['scout', 'frigate', 'cruiser', 'dreadnought', 'transport'];
+const BUILD_ITEMS: BuildItem[] = [
+  'transport',
+  'scout',
+  'frigate',
+  'cruiser',
+  'dreadnought',
+  'industry',
+  'defense',
+  'heavy',
+  'fortress',
+  'shield',
+];
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
 
@@ -56,12 +73,12 @@ const plannedRoute = (view: GameView, fleet: Fleet, orders: Order[]): readonly H
   return fleet.route;
 };
 
-const turnsToGo = (view: GameView, route: readonly Hex[]): number => {
+const turnsToGo = (view: GameView, fleet: Fleet, route: readonly Hex[]): number => {
   const nebula = nebulaSet(view.map);
   let rest = route;
   let turns = 0;
   while (rest.length > 0 && turns < 100) {
-    rest = rest.slice(Math.max(1, stepsThisTurn(rest, speedOf(view), nebula)));
+    rest = rest.slice(Math.max(1, stepsThisTurn(rest, speedOf(view, fleet.ships), nebula)));
     turns++;
   }
   return turns;
@@ -100,8 +117,8 @@ export const OrdersScreen = ({
     [view, fleet],
   );
   const errors = validateOrders(view, orders);
-  const canOrder = (f: Fleet) =>
-    sameHex(f.hex, view.players[view.player]!.entry) || starAt(view.map, f.hex) !== undefined;
+  const canOrder = (f: Fleet) => canTakeOrders(view, f);
+  const unlocked = researchAfter(view, orders);
 
   const select = (f: Fleet | null) => {
     setSelected(f?.id ?? null);
@@ -139,7 +156,7 @@ export const OrdersScreen = ({
 
   const endHex = fleet
     ? (() => {
-        const steps = stepsThisTurn(route, speedOf(view), nebulaSet(view.map));
+        const steps = stepsThisTurn(route, speedOf(view, fleet.ships), nebulaSet(view.map));
         return steps > 0 ? route[steps - 1]! : fleet.hex;
       })()
     : null;
@@ -247,7 +264,7 @@ export const OrdersScreen = ({
               <p>
                 Heading to{' '}
                 {view.map.stars.find((s) => sameHex(s.hex, route[route.length - 1]!))?.name},{' '}
-                {turnsToGo(view, route)} turn(s) away.
+                {turnsToGo(view, fleet, route)} turn(s) away.
               </p>
             )}
             {canOrder(fleet) && fleet.route.length > 0 && !fleetOrder(orders, 'move', fleet.id) && (
@@ -332,7 +349,7 @@ export const OrdersScreen = ({
                         {p.rich ? ' ★' : ''}
                         {holder ? (holder.owner === view.player ? ' (yours)' : ' (enemy)') : ''}
                       </span>
-                      {p.habitability === 'barren' ? (
+                      {p.habitability === 'barren' && !has(view.research, 'barrenSettlement') ? (
                         <span className="muted">needs Barren Settlement</span>
                       ) : (
                         <input
@@ -380,14 +397,36 @@ export const OrdersScreen = ({
                 );
                 const build = orders.find((o) => o.type === 'build' && o.colony === c.id);
                 const items = build && build.type === 'build' ? build.items : {};
-                const spent = BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0);
+                const research = build && build.type === 'build' ? (build.research ?? {}) : {};
+                const spent =
+                  BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0) +
+                  Object.values(research).reduce((sum, n) => sum + (n ?? 0), 0);
+                const setBuild = (next: typeof items, paying: typeof research) =>
+                  setOrders([
+                    ...without(orders, 'build', c.id),
+                    {
+                      type: 'build',
+                      colony: c.id,
+                      items: next,
+                      ...(Object.keys(paying).length > 0 ? { research: paying } : {}),
+                    },
+                  ]);
+                const buildable = BUILD_ITEMS.filter((k) => {
+                  const needs = UNIT_TECH[k];
+                  if (needs && !has(unlocked, needs)) return false;
+                  return k !== 'shield' || !c.shield;
+                });
                 return (
                   <div key={c.id} className="colony">
                     <div className="row">
                       <strong>{starById(view.map, c.star).name}</strong>
                       <span className="muted">
-                        {planet.habitability} · pop {c.population}/{planet.cap} · industry{' '}
-                        {c.industry}
+                        {planet.habitability} · pop {c.population}/
+                        {populationCap(view.research, planet)} · industry {c.industry}
+                        {c.batteries
+                          ? ` · batteries ${c.batteries.defense}/${c.batteries.heavy}/${c.batteries.fortress}`
+                          : ''}
+                        {c.shield ? ' · shield' : ''}
                       </span>
                     </div>
                     {production && (
@@ -397,24 +436,27 @@ export const OrdersScreen = ({
                           {projection.output - spent}
                         </div>
                         <div className="split">
-                          {BUILD_ITEMS.map((k) => (
+                          {buildable.map((k) => (
                             <label key={k}>
                               {k} ({PRICES[k]})
                               <input
                                 type="number"
                                 min={0}
                                 value={items[k] ?? 0}
-                                onChange={(e) => {
-                                  const next = { ...items, [k]: Number(e.target.value) };
-                                  setOrders([
-                                    ...without(orders, 'build', c.id),
-                                    { type: 'build', colony: c.id, items: next },
-                                  ]);
-                                }}
+                                onChange={(e) =>
+                                  setBuild({ ...items, [k]: Number(e.target.value) }, research)
+                                }
                               />
                             </label>
                           ))}
                         </div>
+                        <ResearchPayments
+                          view={view}
+                          orders={orders}
+                          research={research}
+                          left={projection.output - spent}
+                          onChange={(paying) => setBuild(items, paying)}
+                        />
                       </>
                     )}
                   </div>
@@ -422,6 +464,8 @@ export const OrdersScreen = ({
               })}
           </section>
         )}
+
+        <ResearchPanel view={view} orders={orders} />
 
         <section>
           <h3>Orders</h3>

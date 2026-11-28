@@ -6,6 +6,7 @@ export * from './hex';
 export * from './map';
 export * from './names';
 export * from './orders';
+export * from './research';
 export * from './rng';
 export * from './routes';
 export * from './state';

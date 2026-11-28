@@ -1,4 +1,12 @@
-import { type GameEvent, type GameView, type Hex, type Order, starById } from '@driftward/rules';
+import {
+  type GameEvent,
+  type GameView,
+  type Hex,
+  type Order,
+  starById,
+  TECHS,
+  type TechId,
+} from '@driftward/rules';
 
 const place = (view: GameView, hex: Hex) =>
   view.map.stars.find((s) => s.hex.q === hex.q && s.hex.r === hex.r)?.name ?? 'deep space';
@@ -59,6 +67,8 @@ export const describe = (view: GameView, e: GameEvent): string => {
       const colony = view.colonies.find((c) => c.id === e.colony);
       return `The colony at ${colony ? star(colony.star) : e.colony} is free again`;
     }
+    case 'researched':
+      return `Researched ${TECHS[e.tech].name}`;
     case 'eliminated':
       return `${view.players[e.player]!.name} was eliminated`;
     case 'gameOver':
@@ -79,8 +89,15 @@ export const orderText = (view: GameView, o: Order): string => {
       return `${o.fleet} unload ${o.count} at ${star(o.target.star)}`;
     case 'hold':
       return `${o.fleet} hold`;
-    case 'build':
-      return `build at ${colonyStar(o.colony)}`;
+    case 'build': {
+      const items = Object.entries(o.items)
+        .filter(([, n]) => n! > 0)
+        .map(([k, n]) => `${n} ${k}`);
+      const research = Object.entries(o.research ?? {})
+        .filter(([, n]) => n! > 0)
+        .map(([k, n]) => `${n} to ${TECHS[k as TechId].name}`);
+      return `${colonyStar(o.colony)}: ${[...items, ...research].join(', ') || 'nothing'}`;
+    }
     case 'merge':
       return `merge ${o.fleets.join(', ')}`;
     case 'attack':

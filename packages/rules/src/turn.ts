@@ -2,14 +2,8 @@ import { attackColonies, type CombatEvent, fightBattles, revertColonies } from '
 import { revealSystem, systemPlanets } from './decks';
 import { growth, isConquered, projectColony } from './economy';
 import { type Hex, hexKey } from './hex';
-import {
-  type BuildOrder,
-  type Order,
-  routeFor,
-  speedOf,
-  type UnloadOrder,
-  validateOrders,
-} from './orders';
+import { type BuildOrder, type Order, routeFor, type UnloadOrder, validateOrders } from './orders';
+import { fleetSpeed, payResearch, populationCap, type TechId } from './research';
 import { createRng, type Rng } from './rng';
 import { nebulaSet, stepsThisTurn } from './routes';
 import {
@@ -68,6 +62,7 @@ export type GameEvent =
       readonly output: number;
       readonly built: Partial<Record<BuildItem, number>>;
     }
+  | { readonly type: 'researched'; readonly owner: number; readonly tech: TechId }
   | CombatEvent
   | { readonly type: 'battleWitnessed'; readonly star: string }
   | { readonly type: 'eliminated'; readonly player: number }
@@ -162,7 +157,10 @@ const moveFleets = (w: Working, state: GameState) => {
   const nebula = nebulaSet(state.map);
   const start = new Map(w.fleets.map((f) => [f.id, f.hex]));
   const allowance = new Map(
-    w.fleets.map((f) => [f.id, stepsThisTurn(f.route, speedOf({ player: f.owner }), nebula)]),
+    w.fleets.map((f) => [
+      f.id,
+      stepsThisTurn(f.route, fleetSpeed(w.players[f.owner]!.research, f.ships), nebula),
+    ]),
   );
   const stopped = new Set<string>();
   const longest = Math.max(0, ...allowance.values());
@@ -292,14 +290,27 @@ const unload = (w: Working, state: GameState, orders: { player: number; order: U
   }
 };
 
-const produce = (w: Working, state: GameState, builds: { order: BuildOrder }[]) => {
+const research = (w: Working, builds: { player: number; order: BuildOrder }[]) => {
+  w.players = w.players.map((p) => {
+    const paid = builds.flatMap(({ player, order }) =>
+      player === p.id && order.research ? [order.research] : [],
+    );
+    if (paid.length === 0) return p;
+    const { research, completed } = payResearch(p.research, paid);
+    for (const tech of completed) w.events.push({ type: 'researched', owner: p.id, tech });
+    return { ...p, research };
+  });
+};
+
+const produce = (w: Working, state: GameState, builds: { player: number; order: BuildOrder }[]) => {
+  research(w, builds);
   const byColony = new Map(builds.map(({ order }) => [order.colony, order.items]));
   w.colonies = w.colonies.map((colony) => {
     const planet = systemPlanets(w.decks, colony.star)![colony.planet]!;
     const { population: grown, output } = projectColony(colony, planet);
     const items = byColony.get(colony.id) ?? {};
     const ships: Ship[] = [];
-    for (const type of ['scout', 'frigate', 'transport'] as const) {
+    for (const type of ['scout', 'frigate', 'cruiser', 'dreadnought', 'transport'] as const) {
       for (let i = 0; i < (items[type] ?? 0); i++)
         ships.push({ id: id(w, 's'), type, loaded: type === 'transport' });
     }
@@ -314,7 +325,8 @@ const produce = (w: Working, state: GameState, builds: { order: BuildOrder }[]) 
         stance: DEFAULT_STANCE,
       });
     }
-    const population = Math.min(grown - (items.transport ?? 0), planet.cap);
+    const cap = populationCap(w.players[colony.controller]!.research, planet);
+    const population = Math.min(grown - (items.transport ?? 0), cap);
     const grew = isConquered(colony) ? 0 : growth(colony.population, planet);
     w.events.push({
       type: 'produced',
@@ -324,7 +336,17 @@ const produce = (w: Working, state: GameState, builds: { order: BuildOrder }[]) 
       output,
       built: items,
     });
-    return { ...colony, population, industry: colony.industry + (items.industry ?? 0) };
+    return {
+      ...colony,
+      population,
+      industry: colony.industry + (items.industry ?? 0),
+      batteries: {
+        defense: colony.batteries.defense + (items.defense ?? 0),
+        heavy: colony.batteries.heavy + (items.heavy ?? 0),
+        fortress: colony.batteries.fortress + (items.fortress ?? 0),
+      },
+      shield: colony.shield || (items.shield ?? 0) > 0,
+    };
   });
 };
 

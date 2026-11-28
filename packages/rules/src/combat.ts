@@ -1,9 +1,9 @@
 import { distance, type Hex, hexKey, neighbors } from './hex';
 import { type GalaxyMap, inBounds } from './map';
+import { BASE_SPEED, has } from './research';
 import type { Rng } from './rng';
 import { nebulaSet, planLeg } from './routes';
 import {
-  BASE_SPEED,
   BATTERY_CLASS,
   type BatteryType,
   type Colony,
@@ -86,6 +86,23 @@ export const rollKill = (
   return rng.int(6) + 1 <= need;
 };
 
+const shoot = (
+  w: CombatWorld,
+  shooter: number,
+  attacker: ArmedClass,
+  target: { readonly cls: CombatClass; readonly ship: number | null },
+  { weaker = 0, warship = true } = {},
+): boolean => {
+  const tech = (player: number) => w.players[player]!.research;
+  const fireControl = has(tech(shooter), 'fireControl');
+  for (let shot = 0; shot < (warship && fireControl ? 2 : 1); shot++) {
+    if (!rollKill(w.rng, attacker, target.cls, weaker)) continue;
+    const hardened = target.ship !== null && has(tech(target.ship), 'hardenedHulls');
+    return !(hardened && !fireControl && w.rng.int(2) === 0);
+  }
+  return false;
+};
+
 interface Target {
   readonly key: string;
   readonly cls: CombatClass;
@@ -163,6 +180,7 @@ const battleAt = (w: CombatWorld, map: GalaxyMap, starId: string, hex: Hex) => {
     const fleets = here();
     const killed = new Set<string>();
     const shots = new Map<string, number>();
+    const ownerOf = new Map(fleets.flatMap((f) => f.ships.map((s) => [s.id, f.owner] as const)));
     for (const fleet of fleets) {
       const enemies = fleets.filter((f) => f.owner !== fleet.owner).flatMap((f) => f.ships);
       for (const ship of fleet.ships) {
@@ -177,8 +195,11 @@ const battleAt = (w: CombatWorld, map: GalaxyMap, starId: string, hex: Hex) => {
         const target = pickTarget(pool, shots);
         if (!target) continue;
         shots.set(target.key, (shots.get(target.key) ?? 0) + 1);
-        if (rollKill(w.rng, SHIP_CLASS[ship.type] as ArmedClass, target.cls))
-          killed.add(target.key);
+        const hit = shoot(w, fleet.owner, SHIP_CLASS[ship.type] as ArmedClass, {
+          cls: target.cls,
+          ship: ownerOf.get(target.key)!,
+        });
+        if (hit) killed.add(target.key);
       }
     }
     const lost = new Map<number, number>();
@@ -305,8 +326,14 @@ export const attackColonies = (
         );
         if (!target) break;
         batteryShots.set(target.key, (batteryShots.get(target.key) ?? 0) + 1);
-        if (rollKill(w.rng, SHIP_CLASS[ship.type] as ArmedClass, target.cls, weaker))
-          deadBatteries.add(target.key);
+        const hit = shoot(
+          w,
+          player,
+          SHIP_CLASS[ship.type] as ArmedClass,
+          { cls: target.cls, ship: null },
+          { weaker },
+        );
+        if (hit) deadBatteries.add(target.key);
       }
       const shipShots = new Map<string, number>();
       for (const battery of batteries) {
@@ -316,8 +343,14 @@ export const attackColonies = (
         );
         if (!target) break;
         shipShots.set(target.key, (shipShots.get(target.key) ?? 0) + 1);
-        if (rollKill(w.rng, BATTERY_CLASS[battery.type] as ArmedClass, target.cls))
-          deadShips.add(target.key);
+        const hit = shoot(
+          w,
+          defender,
+          BATTERY_CLASS[battery.type] as ArmedClass,
+          { cls: target.cls, ship: player },
+          { warship: false },
+        );
+        if (hit) deadShips.add(target.key);
       }
       for (const b of batteries.filter((b) => deadBatteries.has(b.key))) {
         w.events.push({

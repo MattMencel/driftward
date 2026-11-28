@@ -1,6 +1,7 @@
 import { createDeckState, type DeckState } from './decks';
 import type { Hex } from './hex';
 import { type GalaxyMap, generateMap, type MapOptions, type PlayerCount } from './map';
+import { NO_RESEARCH, type Research } from './research';
 
 export type ShipType = 'scout' | 'transport' | 'frigate' | 'cruiser' | 'dreadnought';
 
@@ -105,6 +106,7 @@ export interface PlayerState {
   readonly explored: readonly string[];
   readonly eliminated: boolean;
   readonly intel: Intel;
+  readonly research: Research;
 }
 
 export interface GameResult {
@@ -128,8 +130,6 @@ export interface GameState {
 
 export const PRODUCTION_INTERVAL = 4;
 export const DEFAULT_LAST_TURN = 44;
-export const BASE_SPEED = 2;
-export const SUPPLY_RANGE = 8;
 export const HAZARD_SIDES = 8;
 export const SCANNER_RANGE: Readonly<Record<ShipType, number>> = {
   scout: 2,
@@ -143,7 +143,18 @@ export const SCOUT_DETAIL_RANGE = 2;
 export const SCOUT_SENSING_RANGE = 2;
 export const VICTORY_POINTS = { prime: 3, marginal: 1, hostile: 0, barren: 0 } as const;
 
-export const PRICES = { transport: 1, scout: 3, frigate: 6, industry: 4 } as const;
+export const PRICES = {
+  transport: 1,
+  scout: 3,
+  frigate: 6,
+  cruiser: 12,
+  dreadnought: 24,
+  industry: 4,
+  defense: 4,
+  heavy: 8,
+  fortress: 16,
+  shield: 20,
+} as const;
 export type BuildItem = keyof typeof PRICES;
 
 export const STARTING_FLEET: Readonly<Partial<Record<ShipType, number>>> = {
@@ -182,6 +193,7 @@ export const createGame = (options: GameOptions): GameState => {
     explored: [],
     eliminated: false,
     intel: EMPTY_INTEL,
+    research: NO_RESEARCH,
   }));
   const fleets = players.map((p) => ({
     id: id('f'),
