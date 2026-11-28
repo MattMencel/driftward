@@ -11,6 +11,7 @@ import {
   ownFleets,
   rectangle,
   routeFor,
+  splitFleets,
   starAt,
   validateOrders,
   viewFor,
@@ -21,10 +22,10 @@ import { PLAYER_CSS } from './board/palette';
 import { ColoniesPanel } from './ColoniesPanel';
 import { PlayerMark } from './controls';
 import { describe } from './describe';
-import { composition, FleetPanel, type Sending } from './FleetPanel';
+import { composition, FleetPanel } from './FleetPanel';
 import { Chits } from './icons/Icon';
 import { OrdersFooter } from './OrdersFooter';
-import { fleetOrder, pickShips, without, withShips } from './orderList';
+import { fleetOrder, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
 import { SystemCard } from './SystemCard';
 import type { Session } from './session';
@@ -53,11 +54,14 @@ export const OrdersScreen = ({
   const [orders, setOrders] = useState<Order[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
-  const [sending, setSending] = useState<Sending>({});
-  const [splitting, setSplitting] = useState(false);
   const [tab, setTab] = useState<Tab>('fleets');
 
-  const own = ownFleets(view);
+  const own = splitFleets(ownFleets(view), orders);
+  const newFrom = (id: string) => orders.find((o) => o.type === 'split' && o.as === id);
+  const onBoard = (id: string | null): string | null => {
+    const split = id ? newFrom(id) : undefined;
+    return split?.type === 'split' ? onBoard(split.fleet) : id;
+  };
   const fleet = own.find((f) => f.id === selected) ?? null;
   const route = useMemo(
     () => (fleet ? plannedRoute(view, fleet, orders) : []),
@@ -72,32 +76,13 @@ export const OrdersScreen = ({
   );
   const errors = validateOrders(view, orders);
 
-  const select = (f: Fleet | null) => {
-    setSelected(f?.id ?? null);
-    setSending({});
-    setSplitting(false);
-  };
-
-  const shipsToSend = (f: Fleet) => (splitting ? pickShips(f, sending) : undefined);
-
-  const changeSending = (next: Sending) => {
-    setSending(next);
-    const move = fleet && fleetOrder(orders, 'move', fleet.id);
-    if (!fleet || !move) return;
-    setOrders([...without(orders, 'move', fleet.id), withShips(move, pickShips(fleet, next))]);
-  };
+  const select = (f: Fleet | null) => setSelected(f?.id ?? null);
 
   const onHex = (hex: Hex) => {
     const star = starAt(view.map, hex);
     setSelectedStar(star?.id ?? null);
     if (fleet && canTakeOrders(view, fleet) && star && !sameHex(star.hex, fleet.hex)) {
-      const ships = shipsToSend(fleet);
-      const move: MoveOrder = {
-        type: 'move',
-        fleet: fleet.id,
-        destination: star.id,
-        ...(ships ? { ships } : {}),
-      };
+      const move: MoveOrder = { type: 'move', fleet: fleet.id, destination: star.id };
       setOrders([...without(without(orders, 'move', fleet.id), 'hold', fleet.id), move]);
       return;
     }
@@ -120,7 +105,13 @@ export const OrdersScreen = ({
 
   return (
     <div className="game">
-      <Board view={view} selectedFleet={selected} route={route} supply={supply} onHex={onHex} />
+      <Board
+        view={view}
+        selectedFleet={onBoard(selected)}
+        route={route}
+        supply={supply}
+        onHex={onHex}
+      />
       <aside className="panel">
         <header>
           <strong style={{ color: PLAYER_CSS[view.player] }}>
@@ -139,19 +130,14 @@ export const OrdersScreen = ({
 
           {fleet && (
             <FleetPanel
+              key={fleet.id}
               view={view}
               fleet={fleet}
               own={own}
               orders={orders}
               setOrders={setOrders}
               route={route}
-              splitting={splitting}
-              setSplitting={(on) => {
-                setSplitting(on);
-                changeSending({});
-              }}
-              sending={sending}
-              setSending={changeSending}
+              onSelect={setSelected}
             />
           )}
 
@@ -186,6 +172,7 @@ export const OrdersScreen = ({
                           (sameHex(f.hex, view.players[view.player]!.entry)
                             ? 'entry'
                             : 'deep space')}
+                        {newFrom(f.id) ? ' · new' : ''}
                       </span>
                       <span>
                         <Chits items={composition(f)} owner={view.player} />

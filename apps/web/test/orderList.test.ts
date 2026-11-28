@@ -1,6 +1,6 @@
-import { DEFAULT_STANCE, type Fleet, type MoveOrder, type ShipType } from '@driftward/rules';
+import { DEFAULT_STANCE, type Fleet, type Order, type ShipType } from '@driftward/rules';
 import { describe, expect, it } from 'vitest';
-import { pickShips, withShips } from '../src/orderList';
+import { pickShips, withoutSplit } from '../src/orderList';
 
 const fleet = (types: ShipType[]): Fleet => ({
   id: 'f1',
@@ -15,28 +15,24 @@ const fleet = (types: ShipType[]): Fleet => ({
 describe('pickShips', () => {
   const f = fleet(['scout', 'frigate', 'scout', 'transport', 'transport']);
 
-  it('means the whole fleet when nothing is held back', () => {
-    expect(pickShips(f, {})).toBeUndefined();
-    expect(pickShips(f, { scout: 2, transport: 2 })).toBeUndefined();
+  it('takes nothing until a count is set', () => {
+    expect(pickShips(f, {})).toEqual([]);
   });
 
   it('takes the first ships of each type up to the count', () => {
-    expect(pickShips(f, { scout: 1, transport: 0 })).toEqual(['s0', 's1']);
-  });
-
-  it('sends nothing when every count is zero', () => {
-    expect(pickShips(f, { scout: 0, frigate: 0, transport: 0 })).toEqual([]);
+    expect(pickShips(f, { scout: 1, transport: 1 })).toEqual(['s0', 's3']);
   });
 });
 
-describe('withShips', () => {
-  const move: MoveOrder = { type: 'move', fleet: 'f1', destination: 'altair', via: ['vega'] };
-
-  it('narrows a move to the picked ships and keeps its route', () => {
-    expect(withShips(move, ['s0'])).toEqual({ ...move, ships: ['s0'] });
-  });
-
-  it('widens a split move back to the whole fleet', () => {
-    expect(withShips({ ...move, ships: ['s0'] }, undefined)).toEqual(move);
+describe('withoutSplit', () => {
+  it('drops the split and every order for the new fleet and its own splits', () => {
+    const orders: Order[] = [
+      { type: 'split', fleet: 'f1', ships: ['s0', 's1'], as: 'f1+1' },
+      { type: 'split', fleet: 'f1+1', ships: ['s1'], as: 'f1+1+1' },
+      { type: 'move', fleet: 'f1+1+1', destination: 'altair' },
+      { type: 'merge', fleets: ['f2', 'f1+1'] },
+      { type: 'hold', fleet: 'f1' },
+    ];
+    expect(withoutSplit(orders, 'f1+1')).toEqual([{ type: 'hold', fleet: 'f1' }]);
   });
 });

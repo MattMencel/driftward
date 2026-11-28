@@ -101,6 +101,8 @@ export const orderText = (view: GameView, o: Order): string => {
     }
     case 'merge':
       return `merge ${o.fleets.join(', ')}`;
+    case 'split':
+      return `${o.fleet} split off ${o.as} (${o.ships.length} ships)`;
     case 'attack':
       return `${o.fleet} attack colony at ${colonyStar(o.colony)}`;
     case 'stance':

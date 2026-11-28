@@ -1,4 +1,4 @@
-import type { Fleet, MoveOrder, Order, ShipType } from '@driftward/rules';
+import type { Fleet, Order, ShipType } from '@driftward/rules';
 
 export const SHIP_TYPES: readonly ShipType[] = [
   'scout',
@@ -22,23 +22,20 @@ export const without = (orders: Order[], type: Order['type'], key: string) =>
       ),
   );
 
-export const pickShips = (
-  fleet: Fleet,
-  counts: Partial<Record<ShipType, number>>,
-): string[] | undefined => {
-  const picked = SHIP_TYPES.flatMap((t) =>
+export const pickShips = (fleet: Fleet, counts: Partial<Record<ShipType, number>>): string[] =>
+  SHIP_TYPES.flatMap((t) =>
     fleet.ships
       .filter((s) => s.type === t)
-      .slice(0, counts[t] ?? Number.POSITIVE_INFINITY)
+      .slice(0, counts[t] ?? 0)
       .map((s) => s.id),
   );
-  return picked.length === fleet.ships.length ? undefined : picked;
-};
 
-export const withShips = (move: MoveOrder, ships: readonly string[] | undefined): MoveOrder => ({
-  type: 'move',
-  fleet: move.fleet,
-  destination: move.destination,
-  ...(move.via ? { via: move.via } : {}),
-  ...(ships ? { ships } : {}),
-});
+export const withoutSplit = (orders: Order[], fleet: string): Order[] => {
+  const gone = new Set([fleet]);
+  for (const o of orders) if (o.type === 'split' && gone.has(o.fleet)) gone.add(o.as);
+  return orders.filter((o) => {
+    if (o.type === 'split') return !gone.has(o.as);
+    if (o.type === 'merge') return !o.fleets.some((id) => gone.has(id));
+    return !('fleet' in o && gone.has(o.fleet));
+  });
+};
