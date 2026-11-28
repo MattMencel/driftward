@@ -62,18 +62,18 @@ describe('the research tree', () => {
   it('opens level 1 to everyone and each later level after one tech from the level below', () => {
     expect(researchBlocker(NO_RESEARCH, 'ionDrive')).toBeNull();
     expect(researchBlocker(NO_RESEARCH, 'fusionDrive')).toMatch(/level 1 drives/);
-    expect(researchBlocker(owning('scoutEngines'), 'fusionDrive')).toBeNull();
+    expect(researchBlocker(owning('courierDrives'), 'fusionDrive')).toBeNull();
     expect(researchBlocker(owning('ionDrive'), 'ionDrive')).toMatch(/already/);
   });
 
   it('enforces prerequisites, including cross-track links', () => {
-    expect(researchBlocker(owning('supplyRelays'), 'freeRange')).toMatch(/Ion Drive/);
-    expect(researchBlocker(owning('cruiser'), 'dreadnought')).toMatch(/Advanced Industry/);
-    expect(researchBlocker(owning('cruiser', 'advancedIndustry'), 'dreadnought')).toBeNull();
+    expect(researchBlocker(owning('supplyRelays'), 'deepSpaceLogistics')).toMatch(/Ion Drive/);
+    expect(researchBlocker(owning('cruiser'), 'dreadnought')).toMatch(/Heavy Industry/);
+    expect(researchBlocker(owning('cruiser', 'heavyIndustry'), 'dreadnought')).toBeNull();
   });
 
   it('discounts a technology after its related one', () => {
-    expect(techCost(owning('scoutEngines'), 'fusionDrive')).toBe(60);
+    expect(techCost(owning('courierDrives'), 'fusionDrive')).toBe(60);
     expect(techCost(owning('ionDrive'), 'fusionDrive')).toBe(45);
   });
 
@@ -91,23 +91,23 @@ describe('technology effects', () => {
   const scouts: { type: ShipType }[] = [{ type: 'scout' }];
   const mixed: { type: ShipType }[] = [{ type: 'scout' }, { type: 'frigate' }];
 
-  it('raises fleet speed with drives, and Scout Engines only for scout-only fleets', () => {
+  it('raises fleet speed with drives, and Courier Drives only for scout-only fleets', () => {
     expect(fleetSpeed(NO_RESEARCH, mixed)).toBe(2);
     expect(fleetSpeed(owning('ionDrive'), mixed)).toBe(3);
     expect(fleetSpeed(owning('ionDrive', 'fusionDrive', 'warpDrive'), mixed)).toBe(6);
-    expect(fleetSpeed(owning('scoutEngines'), scouts)).toBe(3);
-    expect(fleetSpeed(owning('scoutEngines'), mixed)).toBe(2);
+    expect(fleetSpeed(owning('courierDrives'), scouts)).toBe(3);
+    expect(fleetSpeed(owning('courierDrives'), mixed)).toBe(2);
   });
 
   it('extends supply range, population caps and the Industry cap', () => {
     expect(supplyRange(NO_RESEARCH)).toBe(8);
     expect(supplyRange(owning('supplyRelays'))).toBe(12);
-    expect(supplyRange(owning('ionDrive', 'freeRange'))).toBe(Infinity);
+    expect(supplyRange(owning('ionDrive', 'deepSpaceLogistics'))).toBe(Infinity);
     const planet = { habitability: 'prime', cap: 60, rich: false } as const;
-    expect(populationCap(owning('habitat'), planet)).toBe(75);
-    expect(populationCap(owning('habitat', 'deepHabitat'), planet)).toBe(90);
+    expect(populationCap(owning('hydroponics'), planet)).toBe(75);
+    expect(populationCap(owning('hydroponics', 'arcologies'), planet)).toBe(90);
     expect(industryCap(NO_RESEARCH, 10)).toBe(10);
-    expect(industryCap(owning('advancedIndustry'), 10)).toBe(20);
+    expect(industryCap(owning('heavyIndustry'), 10)).toBe(20);
     expect(industryCap(owning('automatedIndustry'), 10)).toBe(Infinity);
   });
 
@@ -120,7 +120,7 @@ describe('technology effects', () => {
     expect(canTakeOrders(viewFor(withTech(state, 0, 'subspaceComms'), 0), moved)).toBe(true);
   });
 
-  it('lets Transports settle Barren worlds with Barren Settlement', () => {
+  it('lets Transports settle Barren worlds with Pressure Domes', () => {
     let state = game();
     const star = state.map.stars.find((s) =>
       viewFor(explored(state, 0, s), 0).systems[s.id]!.some((p) => p.habitability === 'barren'),
@@ -136,8 +136,8 @@ describe('technology effects', () => {
       target: { star: star.id, planet },
       count: 2,
     };
-    expect(validateOrders(viewFor(state, 0), [order]).join()).toMatch(/Barren Settlement/);
-    expect(validateOrders(viewFor(withTech(state, 0, 'barrenSettlement'), 0), [order])).toEqual([]);
+    expect(validateOrders(viewFor(state, 0), [order]).join()).toMatch(/Pressure Domes/);
+    expect(validateOrders(viewFor(withTech(state, 0, 'pressureDomes'), 0), [order])).toEqual([]);
   });
 });
 
@@ -151,7 +151,7 @@ describe('paying for research', () => {
   it('rejects research the player cannot start yet and overpayment', () => {
     const view = viewFor(producing(), 0);
     expect(validateOrders(view, [build('cx', {}, { fusionDrive: 5 })]).join()).toMatch(/level 1/);
-    expect(validateOrders(view, [build('cx', {}, { scoutEngines: 11 })]).join()).toMatch(
+    expect(validateOrders(view, [build('cx', {}, { courierDrives: 11 })]).join()).toMatch(
       /only 10 more/,
     );
   });
@@ -209,14 +209,12 @@ describe('unlocked units', () => {
     );
   });
 
-  it('lets Advanced Industry raise the Industry cap', () => {
+  it('lets Heavy Industry raise the Industry cap', () => {
     const state = producing(10);
     const order = build('cx', { industry: 2 });
     const capped = { ...state, colonies: [{ ...state.colonies[0]!, industry: 10 }] };
     expect(validateOrders(viewFor(capped, 0), [order]).join()).toMatch(/Industry/);
-    expect(validateOrders(viewFor(withTech(capped, 0, 'advancedIndustry'), 0), [order])).toEqual(
-      [],
-    );
+    expect(validateOrders(viewFor(withTech(capped, 0, 'heavyIndustry'), 0), [order])).toEqual([]);
   });
 });
 

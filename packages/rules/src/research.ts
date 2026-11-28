@@ -6,9 +6,9 @@ export type Track = 'drives' | 'arms' | 'industry';
 export type TechId =
   | 'ionDrive'
   | 'supplyRelays'
-  | 'scoutEngines'
+  | 'courierDrives'
   | 'fusionDrive'
-  | 'freeRange'
+  | 'deepSpaceLogistics'
   | 'warpDrive'
   | 'subspaceComms'
   | 'defenseBattery'
@@ -19,10 +19,10 @@ export type TechId =
   | 'fireControl'
   | 'hardenedHulls'
   | 'planetaryShield'
-  | 'barrenSettlement'
-  | 'habitat'
-  | 'advancedIndustry'
-  | 'deepHabitat'
+  | 'pressureDomes'
+  | 'hydroponics'
+  | 'heavyIndustry'
+  | 'arcologies'
   | 'automatedIndustry';
 
 export interface Tech {
@@ -55,9 +55,9 @@ export const TECHS: Readonly<Record<TechId, Tech>> = {
     cost: 15,
     summary: 'Supply range 12',
   }),
-  scoutEngines: tech({
-    id: 'scoutEngines',
-    name: 'Scout Engines',
+  courierDrives: tech({
+    id: 'courierDrives',
+    name: 'Courier Drives',
     track: 'drives',
     level: 1,
     cost: 10,
@@ -72,9 +72,9 @@ export const TECHS: Readonly<Record<TechId, Tech>> = {
     summary: 'Speed 4',
     discount: { after: 'ionDrive', cost: 45 },
   }),
-  freeRange: tech({
-    id: 'freeRange',
-    name: 'Free Range',
+  deepSpaceLogistics: tech({
+    id: 'deepSpaceLogistics',
+    name: 'Deep Space Logistics',
     track: 'drives',
     level: 2,
     cost: 40,
@@ -130,7 +130,7 @@ export const TECHS: Readonly<Record<TechId, Tech>> = {
     level: 2,
     cost: 70,
     summary: 'Build heavy warships',
-    requires: 'advancedIndustry',
+    requires: 'heavyIndustry',
     discount: { after: 'cruiser', cost: 55 },
   }),
   fortress: tech({
@@ -140,7 +140,7 @@ export const TECHS: Readonly<Record<TechId, Tech>> = {
     level: 3,
     cost: 80,
     summary: 'Build heavy colony defenses',
-    requires: 'advancedIndustry',
+    requires: 'heavyIndustry',
   }),
   fireControl: tech({
     id: 'fireControl',
@@ -166,38 +166,38 @@ export const TECHS: Readonly<Record<TechId, Tech>> = {
     cost: 100,
     summary: 'Build colony shields',
   }),
-  barrenSettlement: tech({
-    id: 'barrenSettlement',
-    name: 'Barren Settlement',
+  pressureDomes: tech({
+    id: 'pressureDomes',
+    name: 'Pressure Domes',
     track: 'industry',
     level: 1,
     cost: 20,
     summary: 'Settle Barren worlds',
   }),
-  habitat: tech({
-    id: 'habitat',
-    name: 'Habitat',
+  hydroponics: tech({
+    id: 'hydroponics',
+    name: 'Hydroponics',
     track: 'industry',
     level: 1,
     cost: 40,
     summary: 'Population caps +25%',
   }),
-  advancedIndustry: tech({
-    id: 'advancedIndustry',
-    name: 'Advanced Industry',
+  heavyIndustry: tech({
+    id: 'heavyIndustry',
+    name: 'Heavy Industry',
     track: 'industry',
     level: 2,
     cost: 50,
     summary: '2 Industry per population',
   }),
-  deepHabitat: tech({
-    id: 'deepHabitat',
-    name: 'Deep Habitat',
+  arcologies: tech({
+    id: 'arcologies',
+    name: 'Arcologies',
     track: 'industry',
     level: 2,
     cost: 60,
     summary: 'Population caps +50%',
-    discount: { after: 'habitat', cost: 45 },
+    discount: { after: 'hydroponics', cost: 45 },
   }),
   automatedIndustry: tech({
     id: 'automatedIndustry',
@@ -275,21 +275,25 @@ export const fleetSpeed = (
         ? 3
         : BASE_SPEED;
   const scouts = ships.length > 0 && ships.every((s) => s.type === 'scout');
-  return base + (scouts && has(research, 'scoutEngines') ? 1 : 0);
+  return base + (scouts && has(research, 'courierDrives') ? 1 : 0);
 };
 
 export const supplyRange = (research: Research): number =>
-  has(research, 'freeRange') ? Infinity : has(research, 'supplyRelays') ? 12 : SUPPLY_RANGE;
+  has(research, 'deepSpaceLogistics')
+    ? Infinity
+    : has(research, 'supplyRelays')
+      ? 12
+      : SUPPLY_RANGE;
 
 export const populationCap = (research: Research, planet: Planet): number =>
   Math.floor(
-    planet.cap * (has(research, 'deepHabitat') ? 1.5 : has(research, 'habitat') ? 1.25 : 1),
+    planet.cap * (has(research, 'arcologies') ? 1.5 : has(research, 'hydroponics') ? 1.25 : 1),
   );
 
 export const industryCap = (research: Research, population: number): number =>
   has(research, 'automatedIndustry')
     ? Infinity
-    : population * (has(research, 'advancedIndustry') ? 2 : 1);
+    : population * (has(research, 'heavyIndustry') ? 2 : 1);
 
 export const UNIT_TECH: Readonly<Partial<Record<BuildItem, TechId>>> = {
   cruiser: 'cruiser',

@@ -242,9 +242,9 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       if (
         cargo === 'population' &&
         planet.habitability === 'barren' &&
-        !has(view.research, 'barrenSettlement')
+        !has(view.research, 'pressureDomes')
       )
-        errors.push(`unload: barren worlds need Barren Settlement`);
+        errors.push(`unload: barren worlds need Pressure Domes`);
       const holder = view.colonies.find(
         (c) => c.star === order.target.star && c.planet === order.target.planet,
       );

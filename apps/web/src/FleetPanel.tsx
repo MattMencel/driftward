@@ -247,8 +247,8 @@ export const FleetPanel = ({
                   {p.rich ? ' · rich' : ''}
                   {holder ? (holder.owner === view.player ? ' · yours' : ' · enemy') : ''}
                 </span>
-                {p.habitability === 'barren' && !has(view.research, 'barrenSettlement') ? (
-                  <span className="muted">needs Barren Settlement</span>
+                {p.habitability === 'barren' && !has(view.research, 'pressureDomes') ? (
+                  <span className="muted">needs Pressure Domes</span>
                 ) : (
                   <Stepper
                     label={`colonists for planet ${i + 1}`}
