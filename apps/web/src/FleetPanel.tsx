@@ -14,10 +14,11 @@ import {
   starAt,
   stepsThisTurn,
 } from '@driftward/rules';
+import { useState } from 'react';
 import { PlayerMark, Segmented, Stepper } from './controls';
 import { IndustryUnload, MergeControls, unloadOf, withoutUnload } from './FleetCargo';
 import { Chit } from './icons/Icon';
-import { fleetOrder, SHIP_TYPES, without } from './orderList';
+import { fleetOrder, pickShips, SHIP_TYPES, without, withoutSplit } from './orderList';
 
 export type Sending = Partial<Record<ShipType, number>>;
 
@@ -57,10 +58,7 @@ export const FleetPanel = ({
   orders,
   setOrders,
   route,
-  splitting,
-  setSplitting,
-  sending,
-  setSending,
+  onSelect,
 }: {
   view: GameView;
   fleet: Fleet;
@@ -68,16 +66,22 @@ export const FleetPanel = ({
   orders: Order[];
   setOrders: (orders: Order[]) => void;
   route: readonly Hex[];
-  splitting: boolean;
-  setSplitting: (on: boolean) => void;
-  sending: Sending;
-  setSending: (sending: Sending) => void;
+  onSelect: (fleet: string) => void;
 }) => {
+  const [picking, setPicking] = useState<Sending | null>(null);
   const canOrder = canTakeOrders(view, fleet);
   const ships = composition(fleet);
   const total = fleet.ships.length;
-  const sent = ships.reduce((sum, [t, n]) => sum + Math.min(sending[t] ?? n, n), 0);
-  const partial = splitting && sent < total;
+  const taking = picking ? pickShips(fleet, picking) : [];
+  const born = orders.find((o) => o.type === 'split' && o.as === fleet.id);
+  const split = () => {
+    let n = 1;
+    while (own.some((f) => f.id === `${fleet.id}+${n}`)) n++;
+    const as = `${fleet.id}+${n}`;
+    setOrders([...orders, { type: 'split', fleet: fleet.id, ships: taking, as }]);
+    setPicking(null);
+    onSelect(as);
+  };
   const steps = stepsThisTurn(route, speedOf(view, fleet.ships), nebulaSet(view.map));
   const endStar = starAt(view.map, steps > 0 ? route[steps - 1]! : fleet.hex);
   const destination = route.length > 0 ? starAt(view.map, route[route.length - 1]!) : undefined;
@@ -107,57 +111,76 @@ export const FleetPanel = ({
     <section className="fleet">
       <div className="row">
         <h4>
-          <PlayerMark player={view.player} /> Fleet {fleet.id} <small>at {here}</small>
+          <PlayerMark player={view.player} /> Fleet {fleet.id}{' '}
+          <small>{born?.type === 'split' ? `new from ${born.fleet}` : `at ${here}`}</small>
         </h4>
-        {canOrder && total > 1 && (
+        {born?.type === 'split' ? (
           <button
             type="button"
-            className={splitting ? 'on' : ''}
-            aria-pressed={splitting}
-            onClick={() => setSplitting(!splitting)}
+            onClick={() => {
+              setOrders(withoutSplit(orders, fleet.id));
+              onSelect(born.fleet);
+            }}
           >
-            Split off
+            Undo split
           </button>
+        ) : (
+          canOrder &&
+          total > 1 && (
+            <button
+              type="button"
+              className={picking ? 'on' : ''}
+              aria-pressed={!!picking}
+              onClick={() => setPicking(picking ? null : {})}
+            >
+              Split off
+            </button>
+          )
         )}
       </div>
       <div className="chits">
         {ships.map(([t, n]) => (
           <span key={t} className="chit-step">
             <Chit name={t} count={n} owner={view.player} />
-            {splitting && (
+            {picking && (
               <Stepper
-                label={`${t} to send`}
-                value={Math.min(sending[t] ?? n, n)}
+                label={`${t} to split off`}
+                value={picking[t] ?? 0}
                 max={n}
                 of={n}
-                onChange={(v) => setSending({ ...sending, [t]: v })}
+                onChange={(v) => setPicking({ ...picking, [t]: v })}
               />
             )}
           </span>
         ))}
       </div>
-      {splitting && (
+      {picking && (
         <div className="row">
           <span className="note">
-            {partial ? `Sending ${sent} of ${total}; the rest stay here.` : `Sending all ${total}.`}
+            {taking.length === 0
+              ? 'Pick the ships for the new fleet.'
+              : `New fleet of ${taking.length}; ${total - taking.length} stay in ${fleet.id}.`}
           </span>
           <span className="seg">
-            <button type="button" onClick={() => setSending({})}>
-              All
-            </button>
             <button
               type="button"
-              onClick={() => setSending(Object.fromEntries(ships.map(([t]) => [t, 0])))}
+              disabled={taking.length === 0 || taking.length === total}
+              onClick={split}
             >
-              None
+              Split
+            </button>
+            <button type="button" onClick={() => setPicking(null)}>
+              Cancel
             </button>
           </span>
         </div>
       )}
       <p className="note">
-        {canOrder
-          ? `Click a star to send ${partial ? `these ${sent} ships` : 'the fleet'}.`
-          : "In deep space: it can't take orders until it reaches a star."}
+        {!canOrder
+          ? "In deep space: it can't take orders until it reaches a star."
+          : picking
+            ? ''
+            : 'Click a star to send the fleet.'}
         {destination && (
           <>
             {' '}

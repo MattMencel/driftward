@@ -68,6 +68,13 @@ export interface StanceOrder {
   readonly retreat?: Stance['retreat'];
 }
 
+export interface SplitOrder {
+  readonly type: 'split';
+  readonly fleet: string;
+  readonly ships: readonly string[];
+  readonly as: string;
+}
+
 export interface BuildOrder {
   readonly type: 'build';
   readonly colony: string;
@@ -82,6 +89,7 @@ export type Order =
   | UnloadOrder
   | AttackOrder
   | StanceOrder
+  | SplitOrder
   | BuildOrder;
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
@@ -112,6 +120,46 @@ export const researchAfter = (view: Pick<GameView, 'research'>, orders: readonly
     view.research,
     orders.flatMap((o) => (o.type === 'build' && o.research ? [o.research] : [])),
   ).research;
+
+export const splitFleets = (fleets: readonly Fleet[], orders: readonly Order[]): Fleet[] => {
+  let out = [...fleets];
+  for (const order of orders) {
+    if (order.type !== 'split') continue;
+    const parent = out.find((f) => f.id === order.fleet);
+    if (!parent) continue;
+    const taken = (s: { readonly id: string }) => order.ships.includes(s.id);
+    out = out.map((f) => (f === parent ? { ...f, ships: f.ships.filter((s) => !taken(s)) } : f));
+    out.push({
+      ...parent,
+      id: order.as,
+      ships: parent.ships.filter(taken),
+      destination: null,
+      route: [],
+    });
+  }
+  return out;
+};
+
+const validateSplits = (view: GameView, orders: readonly Order[]): string[] => {
+  const errors: string[] = [];
+  let fleets = ownFleets(view);
+  for (const order of orders) {
+    if (order.type !== 'split') continue;
+    const parent = fleets.find((f) => f.id === order.fleet);
+    if (!parent) {
+      errors.push(`split: ${order.fleet} is not your fleet`);
+      continue;
+    }
+    if (fleets.some((f) => f.id === order.as)) errors.push(`split: ${order.as} is already a fleet`);
+    const taken = parent.ships.filter((s) => order.ships.includes(s.id));
+    if (taken.length !== order.ships.length)
+      errors.push(`split: some ships are not in ${parent.id}`);
+    if (taken.length === 0 || taken.length === parent.ships.length)
+      errors.push(`split: take some but not all of ${parent.id}`);
+    fleets = splitFleets(fleets, [order]);
+  }
+  return errors;
+};
 
 export const movingShips = (fleet: Fleet, order: MoveOrder) =>
   order.ships ? fleet.ships.filter((s) => order.ships!.includes(s.id)) : fleet.ships;
@@ -154,8 +202,8 @@ const validateMove = (view: GameView, fleet: Fleet, order: MoveOrder): string[] 
 };
 
 export const validateOrders = (view: GameView, orders: readonly Order[]): string[] => {
-  const errors: string[] = [];
-  const own = new Map(ownFleets(view).map((f) => [f.id, f]));
+  const errors: string[] = validateSplits(view, orders);
+  const own = new Map(splitFleets(ownFleets(view), orders).map((f) => [f.id, f]));
   const moves = new Map<string, MoveOrder>();
   const merged = new Set<string>();
   const built = new Set<string>();

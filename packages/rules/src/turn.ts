@@ -2,7 +2,7 @@ import { produce, unload } from './colonies';
 import { attackColonies, type CombatEvent, fightBattles, revertColonies } from './combat';
 import { revealSystem } from './decks';
 import { type Hex, hexKey } from './hex';
-import { type Order, routeFor, validateOrders } from './orders';
+import { type Order, routeFor, splitFleets, validateOrders } from './orders';
 import { fleetSpeed, type TechId } from './research';
 import { createRng } from './rng';
 import { nebulaSet, stepsThisTurn } from './routes';
@@ -72,6 +72,26 @@ export interface TurnResult {
   readonly state: GameState;
   readonly events: readonly GameEvent[];
 }
+
+const applySplits = (w: Working, orders: OrdersByPlayer): OrdersByPlayer =>
+  Object.fromEntries(
+    Object.entries(orders).map(([player, list]) => {
+      const names = new Map<string, string>();
+      const real = (fleet: string) => names.get(fleet) ?? fleet;
+      for (const order of list) {
+        if (order.type !== 'split') continue;
+        const name = id(w, 'f');
+        w.fleets = splitFleets(w.fleets, [{ ...order, fleet: real(order.fleet), as: name }]);
+        names.set(order.as, name);
+      }
+      const renamed = list.flatMap((o): Order[] => {
+        if (o.type === 'split') return [];
+        if (o.type === 'merge') return [{ ...o, fleets: o.fleets.map(real) }];
+        return 'fleet' in o ? [{ ...o, fleet: real(o.fleet) }] : [o];
+      });
+      return [player, renamed];
+    }),
+  );
 
 const applyStances = (w: Working, orders: OrdersByPlayer) => {
   for (const { order } of ordersOf(orders, 'stance')) {
@@ -209,10 +229,10 @@ const explore = (w: Working, state: GameState) => {
   w.fleets = w.fleets.filter((f) => f.ships.length > 0);
 };
 
-export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResult => {
+export const resolveTurn = (state: GameState, given: OrdersByPlayer): TurnResult => {
   if (state.result) throw new Error('The game is over');
   for (const player of state.players) {
-    const errors = validateOrders(viewFor(state, player.id), orders[player.id] ?? []);
+    const errors = validateOrders(viewFor(state, player.id), given[player.id] ?? []);
     if (errors.length > 0)
       throw new Error(`Invalid orders for player ${player.id}: ${errors.join('; ')}`);
   }
@@ -226,6 +246,7 @@ export const resolveTurn = (state: GameState, orders: OrdersByPlayer): TurnResul
     rng: createRng(state.rng),
   };
 
+  const orders = applySplits(w, given);
   applyStances(w, orders);
   applyMerges(w, orders);
   assignRoutes(w, state, orders);

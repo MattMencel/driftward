@@ -99,6 +99,50 @@ describe('order validation', () => {
   });
 });
 
+describe('splitting', () => {
+  it('splits a fleet at once so both halves take orders this turn', () => {
+    const state = game();
+    const fleet = fleetOf(state, 0);
+    const scouts = fleet.ships.filter((s) => s.type === 'scout').map((s) => s.id);
+    const star = nearStar(state, 0, 2);
+    const orders: Order[] = [
+      { type: 'split', fleet: fleet.id, ships: scouts, as: `${fleet.id}+1` },
+      { type: 'move', fleet: `${fleet.id}+1`, destination: star.id },
+      { type: 'stance', fleet: fleet.id, retreat: 'immediately' },
+    ];
+    expect(validateOrders(viewFor(state, 0), orders)).toEqual([]);
+    const next = pass(state, { 0: orders }).state;
+    const mine = next.fleets.filter((f) => f.owner === 0);
+    expect(mine).toHaveLength(2);
+    const parted = mine.find((f) => f.id !== fleet.id)!;
+    expect(parted.id).toMatch(/^f\d+$/);
+    expect(parted.ships.map((s) => s.id)).toEqual(scouts);
+    expect(parted.destination).toBe(star.id);
+    const stayed = mine.find((f) => f.id === fleet.id)!;
+    expect(stayed.hex).toEqual(fleet.hex);
+    expect(stayed.ships).toHaveLength(fleet.ships.length - scouts.length);
+    expect(stayed.stance.retreat).toBe('immediately');
+  });
+
+  it('takes some but not all of a fleet', () => {
+    const state = game();
+    const fleet = fleetOf(state, 0);
+    const view = viewFor(state, 0);
+    const all = fleet.ships.map((s) => s.id);
+    expect(
+      validateOrders(view, [{ type: 'split', fleet: fleet.id, ships: all, as: 'x' }]).join(),
+    ).toMatch(/some but not all/);
+    expect(
+      validateOrders(view, [{ type: 'split', fleet: fleet.id, ships: [], as: 'x' }]).join(),
+    ).toMatch(/some but not all/);
+    expect(
+      validateOrders(view, [
+        { type: 'split', fleet: fleetOf(state, 1).id, ships: ['s1'], as: 'x' },
+      ]).join(),
+    ).toMatch(/not your fleet/);
+  });
+});
+
 describe('movement and exploration', () => {
   it('flies to its destination over several turns without new orders', () => {
     let state = game();

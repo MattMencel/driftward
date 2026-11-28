@@ -457,8 +457,9 @@ for the stars. Everything is procedural or flat vector. There's no hand-painted 
 - The orders panel pins the system card and the selected fleet at the top, with Fleets, Colonies,
   Research and Log tabs below. A sticky footer shows the order count with any errors and End
   turn, and opens the list of this turn's orders.
-- A fleet splits only by moving part of it: Split off turns its chits into steppers, and the next
-  star clicked moves just those ships.
+- Split off turns a fleet's chits into steppers that pick the ships for a new fleet. Split creates
+  it at once, named after its parent (f1+1) until the turn resolves and it gets a real id, and both
+  fleets take their own orders that turn. Undo split folds it back and drops its orders.
 - Colonies build from a tray of chits: clicking one adds a unit, and a budget bar turns red when
   the spend passes Output.
 
