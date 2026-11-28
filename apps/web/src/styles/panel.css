@@ -139,8 +139,18 @@ fieldset.seg {
   background: var(--accent);
 }
 
+.bar i.research {
+  background: #b39ddb;
+}
+
 .bar.over i {
   background: var(--error);
+}
+
+.block {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
 }
 
 .tray {

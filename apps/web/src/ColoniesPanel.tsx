@@ -60,9 +60,10 @@ export const ColoniesPanel = ({
           const build = orders.find((o) => o.type === 'build' && o.colony === c.id);
           const items = build && build.type === 'build' ? build.items : {};
           const research = build && build.type === 'build' ? (build.research ?? {}) : {};
-          const spent =
-            BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0) +
-            Object.values(research).reduce((sum, n) => sum + (n ?? 0), 0);
+          const building = BUILD_ITEMS.reduce((sum, k) => sum + PRICES[k] * (items[k] ?? 0), 0);
+          const researching = Object.values(research).reduce((sum, n) => sum + (n ?? 0), 0);
+          const spent = building + researching;
+          const share = (n: number) => `${(n / Math.max(1, projection.output, spent)) * 100}%`;
           const setBuild = (next: typeof items, paying: typeof research) =>
             setOrders([
               ...without(orders, 'build', c.id),
@@ -105,14 +106,18 @@ export const ColoniesPanel = ({
               {production ? (
                 <>
                   <div className="budget">
-                    Output {projection.output} · spent {spent} · left {projection.output - spent}
+                    Output {projection.output} · build {building} · research {researching} · left{' '}
+                    {projection.output - spent}
                     <div className={spent > projection.output ? 'bar over' : 'bar'}>
+                      <i style={{ width: share(building) }} />
                       <i
-                        style={{
-                          width: `${Math.min(100, (spent / Math.max(1, projection.output)) * 100)}%`,
-                        }}
+                        className="research"
+                        style={{ left: share(building), width: share(researching) }}
                       />
                     </div>
+                  </div>
+                  <div className="block">
+                    <span className="label">Production · {building}</span>
                   </div>
                   <div className="tray">
                     {buildable.map((k) => {
