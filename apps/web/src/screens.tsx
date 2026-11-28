@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { GameState, PlayerCount } from '@driftward/rules';
+import { useState } from 'react';
 import { PLAYER_CSS } from './hexmath';
 
 const PRESETS = [
@@ -33,7 +33,7 @@ export const Setup = ({
     <div className="screen">
       <h1>DRIFTWARD</h1>
       {canResume && (
-        <button className="primary" onClick={onResume}>
+        <button type="button" className="primary" onClick={onResume}>
           Resume saved game
         </button>
       )}
@@ -79,6 +79,7 @@ export const Setup = ({
         </label>
       </div>
       <button
+        type="button"
         className="primary"
         onClick={() =>
           onStart({
@@ -110,7 +111,7 @@ export const Handoff = ({
     </p>
     <h2 style={{ color: PLAYER_CSS[player] }}>Pass to {state.players[player]!.name}</h2>
     <p className="muted">Everyone else, look away.</p>
-    <button className="primary" onClick={onReady}>
+    <button type="button" className="primary" onClick={onReady}>
       I'm {state.players[player]!.name}
     </button>
   </div>
@@ -134,7 +135,7 @@ export const GameOver = ({ state, onNew }: { state: GameState; onNew: () => void
           ))}
         </tbody>
       </table>
-      <button className="primary" onClick={onNew}>
+      <button type="button" className="primary" onClick={onNew}>
         New game
       </button>
     </div>

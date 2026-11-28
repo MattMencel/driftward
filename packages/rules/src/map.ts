@@ -1,4 +1,4 @@
-import { distance, fromOffset, hexKey, neighbors, rectangle, toOffset, type Hex } from './hex';
+import { distance, fromOffset, type Hex, hexKey, neighbors, rectangle, toOffset } from './hex';
 import { starName } from './names';
 import { createRng, type Rng } from './rng';
 

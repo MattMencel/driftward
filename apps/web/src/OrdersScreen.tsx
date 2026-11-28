@@ -1,30 +1,30 @@
-import { useMemo, useState } from 'react';
 import {
+  type BuildItem,
   DEFAULT_STANCE,
-  ownFleets,
-  PRICES,
-  isWarship,
+  type Fleet,
+  type GameView,
+  type Hex,
   inSupply,
   isProductionTurn,
+  isWarship,
+  type MoveOrder,
   nebulaSet,
+  type Order,
+  ownFleets,
+  PRICES,
   projectColony,
   rectangle,
   routeFor,
+  type ShipType,
+  type Stance,
   speedOf,
   starAt,
   starById,
   stepsThisTurn,
   validateOrders,
   viewFor,
-  type BuildItem,
-  type Fleet,
-  type GameView,
-  type Hex,
-  type MoveOrder,
-  type Order,
-  type ShipType,
-  type Stance,
 } from '@driftward/rules';
+import { useMemo, useState } from 'react';
 import { Board } from './Board';
 import { describe, orderText } from './describe';
 import { PLAYER_CSS } from './hexmath';
@@ -37,7 +37,8 @@ const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
 
 const fleetOrder = <T extends Order['type']>(orders: Order[], type: T, fleet: string) =>
   orders.find((o) => o.type === type && 'fleet' in o && o.fleet === fleet) as
-    Extract<Order, { type: T }> | undefined;
+    | Extract<Order, { type: T }>
+    | undefined;
 
 const without = (orders: Order[], type: Order['type'], key: string) =>
   orders.filter(
@@ -93,7 +94,7 @@ export const OrdersScreen = ({
   );
   const supply = useMemo(
     () =>
-      fleet && fleet.ships.some((s) => s.type !== 'scout')
+      fleet?.ships.some((s) => s.type !== 'scout')
         ? rectangle(view.map.cols, view.map.rows).filter((h) => inSupply(view, h))
         : [],
     [view, fleet],
@@ -195,21 +196,23 @@ export const OrdersScreen = ({
           <h3>Fleets</h3>
           <ul className="fleets">
             {own.map((f) => (
-              <li
-                key={f.id}
-                className={f.id === selected ? 'active' : ''}
-                onClick={() => select(f)}
-              >
-                <span>{f.id}</span>
-                <span className="muted">
-                  {starAt(view.map, f.hex)?.name ??
-                    (sameHex(f.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space')}
-                </span>
-                <span>
-                  {composition(f)
-                    .map(([t, n]) => `${n} ${t}`)
-                    .join(', ')}
-                </span>
+              <li key={f.id}>
+                <button
+                  type="button"
+                  className={f.id === selected ? 'active' : ''}
+                  onClick={() => select(f)}
+                >
+                  <span>{f.id}</span>
+                  <span className="muted">
+                    {starAt(view.map, f.hex)?.name ??
+                      (sameHex(f.hex, view.players[view.player]!.entry) ? 'entry' : 'deep space')}
+                  </span>
+                  <span>
+                    {composition(f)
+                      .map(([t, n]) => `${n} ${t}`)
+                      .join(', ')}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -249,6 +252,7 @@ export const OrdersScreen = ({
             )}
             {canOrder(fleet) && fleet.route.length > 0 && !fleetOrder(orders, 'move', fleet.id) && (
               <button
+                type="button"
                 onClick={() =>
                   setOrders(
                     fleetOrder(orders, 'hold', fleet.id)
@@ -291,6 +295,7 @@ export const OrdersScreen = ({
                   );
                   return (
                     <button
+                      type="button"
                       key={c.id}
                       className={active ? 'primary' : ''}
                       onClick={() =>
@@ -425,7 +430,9 @@ export const OrdersScreen = ({
             {orders.map((o, i) => (
               <li key={i}>
                 <span>{orderText(view, o)}</span>
-                <button onClick={() => setOrders(orders.filter((_, j) => j !== i))}>✕</button>
+                <button type="button" onClick={() => setOrders(orders.filter((_, j) => j !== i))}>
+                  ✕
+                </button>
               </li>
             ))}
           </ul>
@@ -439,8 +446,15 @@ export const OrdersScreen = ({
         </section>
 
         <footer>
-          <button onClick={onQuit}>Quit</button>
-          <button className="primary" disabled={errors.length > 0} onClick={() => onSubmit(orders)}>
+          <button type="button" onClick={onQuit}>
+            Quit
+          </button>
+          <button
+            type="button"
+            className="primary"
+            disabled={errors.length > 0}
+            onClick={() => onSubmit(orders)}
+          >
             End turn
           </button>
         </footer>

@@ -1,5 +1,5 @@
-import { hexKey, neighbors, type Hex } from './hex';
-import { inBounds, type GalaxyMap } from './map';
+import { type Hex, hexKey, neighbors } from './hex';
+import { type GalaxyMap, inBounds } from './map';
 
 export interface RouteOptions {
   readonly speed: number;
@@ -62,7 +62,7 @@ export const planLeg = (
   }
   if (!found) return null;
   const path: Hex[] = [];
-  for (let n: Node | null = found; n && n.prev; n = n.prev) path.unshift(n.hex);
+  for (let n: Node | null = found; n?.prev; n = n.prev) path.unshift(n.hex);
   return path;
 };
 

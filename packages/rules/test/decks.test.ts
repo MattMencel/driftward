@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAP_RANGE,
-  SYSTEM_CARDS,
   createDeckState,
   generateMap,
   isRevealed,
   revealSystem,
-  systemPlanets,
   type Spectral,
   type Star,
+  SYSTEM_CARDS,
+  systemPlanets,
 } from '../src';
 
 const CLASSES: Spectral[] = ['M', 'G', 'K', 'A', 'B'];
@@ -93,7 +93,7 @@ describe('deck state', () => {
     }));
     let state = createDeckState(5);
     for (const star of stars) state = revealSystem(state, star);
-    expect(state.revealed['x12']).toBeNull();
+    expect(state.revealed.x12).toBeNull();
     expect(systemPlanets(state, 'x12')).toEqual([]);
   });
 });

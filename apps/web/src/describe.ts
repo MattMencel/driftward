@@ -1,4 +1,4 @@
-import { starById, type GameEvent, type GameView, type Hex, type Order } from '@driftward/rules';
+import { type GameEvent, type GameView, type Hex, type Order, starById } from '@driftward/rules';
 
 const place = (view: GameView, hex: Hex) =>
   view.map.stars.find((s) => s.hex.q === hex.q && s.hex.r === hex.r)?.name ?? 'deep space';

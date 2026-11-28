@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { OrdersScreen } from './OrdersScreen';
 import { GameOver, Handoff, Setup } from './screens';
-import { loadSession, saveSession, startSession, submitOrders, type Session } from './session';
+import { loadSession, type Session, saveSession, startSession, submitOrders } from './session';
 
 export const App = () => {
   const [session, setSession] = useState<Session | null>(null);

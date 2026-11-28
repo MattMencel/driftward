@@ -1,4 +1,4 @@
-import { SYSTEM_CARDS, type Planet, type SystemCard } from './cards';
+import { type Planet, SYSTEM_CARDS, type SystemCard } from './cards';
 import type { Spectral, Star } from './map';
 import { createRng } from './rng';
 

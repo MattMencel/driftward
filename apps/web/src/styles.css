@@ -49,7 +49,7 @@ select {
   padding: 4px 6px;
 }
 
-input[type='number'] {
+input[type="number"] {
   width: 56px;
 }
 
@@ -145,8 +145,14 @@ input[type='number'] {
   padding: 0;
 }
 
-.fleets li {
+.fleets button {
   display: grid;
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   grid-template-columns: 40px 1fr;
   gap: 2px 8px;
   padding: 4px 6px;
@@ -154,11 +160,11 @@ input[type='number'] {
   cursor: pointer;
 }
 
-.fleets li span:last-child {
+.fleets button span:last-child {
   grid-column: 2;
 }
 
-.fleets li.active {
+.fleets button.active {
   background: var(--line);
 }
 

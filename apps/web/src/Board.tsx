@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Application, Container, Graphics, Text } from 'pixi.js';
 import {
-  hexKey,
-  rectangle,
   type GameView,
   type Habitability,
   type Hex,
+  hexKey,
+  rectangle,
   type Spectral,
 } from '@driftward/rules';
-import { PLAYER_COLOUR, SIZE, centre, corners, pixelToHex } from './hexmath';
+import { Application, Container, Graphics, Text } from 'pixi.js';
+import { useEffect, useRef, useState } from 'react';
+import { centre, corners, PLAYER_COLOUR, pixelToHex, SIZE } from './hexmath';
 
 const SPECTRAL_COLOUR: Record<Spectral, number> = {
   B: 0x8fb4ff,
@@ -43,7 +43,7 @@ const label = (text: string, fill: number, x: number, y: number, size = 9): Text
   return t;
 };
 
-const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => {
+const draw = ({ view, selectedFleet, route, supply }: Omit<BoardProps, 'onHex'>): Container => {
   const world = new Container();
 
   const supplyLayer = new Graphics();
@@ -62,9 +62,8 @@ const draw = ({ view, selectedFleet, route, supply }: BoardProps): Container => 
   world.addChild(grid);
 
   const entries = new Graphics();
-  view.players.forEach((p) =>
-    entries.poly(corners(p.entry)).stroke({ width: 3, color: PLAYER_COLOUR[p.id] ?? 0xffffff }),
-  );
+  for (const p of view.players)
+    entries.poly(corners(p.entry)).stroke({ width: 3, color: PLAYER_COLOUR[p.id] ?? 0xffffff });
   world.addChild(entries);
 
   const stars = new Graphics();
@@ -169,6 +168,7 @@ export const Board = (props: BoardProps) => {
   const [app, setApp] = useState<Application | null>(null);
   const onHex = useRef(props.onHex);
   onHex.current = props.onHex;
+  const { view, selectedFleet, route, supply } = props;
 
   useEffect(() => {
     let destroyed = false;
@@ -199,7 +199,7 @@ export const Board = (props: BoardProps) => {
 
   useEffect(() => {
     if (!app) return;
-    const world = draw(props);
+    const world = draw({ view, selectedFleet, route, supply });
     app.stage.addChild(world);
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
@@ -227,7 +227,7 @@ export const Board = (props: BoardProps) => {
       app.renderer.off('resize', fit);
       world.destroy({ children: true });
     };
-  }, [app, props.view, props.selectedFleet, props.route, props.supply]);
+  }, [app, view, selectedFleet, route, supply]);
 
   return <div className="board" ref={host} />;
 };

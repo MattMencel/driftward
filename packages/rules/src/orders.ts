@@ -60,7 +60,13 @@ export interface BuildOrder {
 }
 
 export type Order =
-  MoveOrder | HoldOrder | MergeOrder | UnloadOrder | AttackOrder | StanceOrder | BuildOrder;
+  | MoveOrder
+  | HoldOrder
+  | MergeOrder
+  | UnloadOrder
+  | AttackOrder
+  | StanceOrder
+  | BuildOrder;
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
 

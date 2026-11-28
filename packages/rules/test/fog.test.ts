@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  NO_BATTERIES,
+  type Colony,
   createGame,
   distance,
   eventsFor,
+  type GameState,
+  NO_BATTERIES,
   neighbors,
   resolveTurn,
-  viewFor,
-  type Colony,
-  type GameState,
   type Ship,
   type ShipType,
+  viewFor,
 } from '../src';
 import { explored, fleetOf, game, offStarNeighbour, settleableStar, withFleet } from './helpers';
 

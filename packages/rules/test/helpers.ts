@@ -1,13 +1,13 @@
 import {
   createGame,
   distance,
-  neighbors,
-  revealSystem,
-  systemPlanets,
   type Fleet,
   type GameState,
   type Hex,
+  neighbors,
+  revealSystem,
   type Star,
+  systemPlanets,
 } from '../src';
 
 export const game = (seed = 42, lastTurn = 44) => createGame({ players: 2, seed, lastTurn });

@@ -1,24 +1,24 @@
 import type { Planet } from './cards';
-import { revealSystem, systemPlanets, type DeckState } from './decks';
-import { distance, hexKey, type Hex } from './hex';
+import { type DeckState, revealSystem, systemPlanets } from './decks';
+import { distance, type Hex, hexKey } from './hex';
 import type { GalaxyMap, Star } from './map';
 import {
-  COLONY_SCANNER_RANGE,
-  DEFAULT_STANCE,
-  SCANNER_RANGE,
-  SCOUT_DETAIL_RANGE,
-  SCOUT_SENSING_RANGE,
-  sizeBand,
   type Batteries,
+  COLONY_SCANNER_RANGE,
   type Colony,
   type ColonySighting,
+  DEFAULT_STANCE,
   type Fleet,
   type FleetSighting,
   type GameResult,
   type GameState,
   type Intel,
+  SCANNER_RANGE,
+  SCOUT_DETAIL_RANGE,
+  SCOUT_SENSING_RANGE,
   type Ship,
   type SizeBand,
+  sizeBand,
 } from './state';
 
 export interface PublicPlayer {

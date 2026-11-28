@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HEXES_PER_STAR,
-  MAP_SIZE,
   DEFAULT_SPECTRAL_MIX,
+  distance,
+  generateMap,
+  HEXES_PER_STAR,
+  hexKey,
+  homeStarCounts,
+  MAP_SIZE,
   MAX_HOME_STAR_SPREAD,
   MIN_HOME_STARS,
   MIN_STAR_SPACING,
   NEBULA_CLEARANCE,
-  distance,
-  generateMap,
-  hexKey,
-  homeStarCounts,
+  type PlayerCount,
   spectralCounts,
   toOffset,
-  type PlayerCount,
 } from '../src';
 
 const PLAYERS: PlayerCount[] = [2, 3, 4];
