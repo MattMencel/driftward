@@ -266,6 +266,20 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
     }
   }
 
+  const unloading = new Map<string, number>();
+  for (const order of orders) {
+    if (order.type !== 'unload') continue;
+    const fleet = own.get(order.fleet);
+    if (!fleet) continue;
+    const cargo = order.cargo ?? 'population';
+    const key = `${fleet.id}/${cargo}`;
+    const total = (unloading.get(key) ?? 0) + order.count;
+    unloading.set(key, total);
+    const loaded = carrying(fleet.ships, cargo).length;
+    if (total > loaded && total - order.count <= loaded)
+      errors.push(`unload: ${fleet.id} has only ${loaded} transports carrying ${cargo}`);
+  }
+
   for (const order of orders) {
     if (order.type === 'unload') {
       const fleet = own.get(order.fleet);
@@ -313,8 +327,9 @@ export const validateOrders = (view: GameView, orders: readonly Order[]): string
       const speed = speedOf(view, move ? movingShips(fleet, move) : fleet.ships);
       const steps = route ? stepsThisTurn(route, speed, nebulaSet(view.map)) : 0;
       const end = route && steps > 0 ? route[steps - 1]! : fleet.hex;
-      if (!sameHex(end, starById(view.map, order.target.star).hex)) {
-        errors.push(`unload: ${fleet.id} does not end this turn at that star`);
+      const target = starById(view.map, order.target.star).hex;
+      if (!sameHex(end, target) && !sameHex(fleet.hex, target)) {
+        errors.push(`unload: ${fleet.id} is not at that star and does not end this turn there`);
       }
     }
   }

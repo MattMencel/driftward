@@ -2,7 +2,6 @@ import {
   canTakeOrders,
   carrying,
   type Fleet,
-  type GameView,
   type Hex,
   inSupply,
   isProductionTurn,
@@ -10,7 +9,6 @@ import {
   type Order,
   ownFleets,
   rectangle,
-  routeFor,
   splitFleets,
   starAt,
   validateOrders,
@@ -25,7 +23,7 @@ import { describe } from './describe';
 import { composition, FleetPanel } from './FleetPanel';
 import { Chits } from './icons/Icon';
 import { OrdersFooter } from './OrdersFooter';
-import { fleetOrder, without } from './orderList';
+import { plannedRoute, pruneUnloads, staying, without } from './orderList';
 import { ResearchPanel } from './ResearchPanel';
 import { SystemCard } from './SystemCard';
 import type { Session } from './session';
@@ -33,13 +31,6 @@ import type { Session } from './session';
 type Tab = 'fleets' | 'colonies' | 'research' | 'log';
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
-
-const plannedRoute = (view: GameView, fleet: Fleet, orders: Order[]): readonly Hex[] => {
-  const move = fleetOrder(orders, 'move', fleet.id);
-  if (move) return routeFor(view, fleet, move) ?? [];
-  if (fleetOrder(orders, 'hold', fleet.id)) return [];
-  return fleet.route;
-};
 
 export const OrdersScreen = ({
   session,
@@ -51,7 +42,9 @@ export const OrdersScreen = ({
   onQuit: () => void;
 }) => {
   const view = useMemo(() => viewFor(session.state, session.current), [session]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setRawOrders] = useState<Order[]>([]);
+  const setOrders = (next: Order[]) =>
+    setRawOrders(pruneUnloads(view, splitFleets(ownFleets(view), next), next));
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('fleets');
@@ -175,7 +168,7 @@ export const OrdersScreen = ({
                         {newFrom(f.id) ? ' · new' : ''}
                       </span>
                       <span>
-                        <Chits items={composition(f)} owner={view.player} />
+                        <Chits items={composition(staying(f, orders))} owner={view.player} />
                         {carrying(f.ships, 'industry').length > 0
                           ? ` (${carrying(f.ships, 'industry').length} with Industry)`
                           : ''}
