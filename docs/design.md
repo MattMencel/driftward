@@ -205,6 +205,10 @@ gives every player a filtered view, so nothing hidden ever reaches their screen.
 - Population is counted in whole units.
 - A Transport carries 1 unit of population. It is built at a colony during Production and loaded
   there.
+- Ships built during Production leave as a new fleet at the colony's star. Production is the last
+  step of the turn, so that fleet first takes orders on the next turn.
+- A colony can load its whole population into Transports. It is left with no population and no
+  Output but keeps its planet.
 - Transports found new colonies, top up existing ones, or move people between planets, including
   planets in the same system.
 - A Transport destroyed in space kills its passengers.

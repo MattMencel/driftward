@@ -388,3 +388,23 @@ fieldset.seg {
   padding: 2px 8px;
   font-size: 11px;
 }
+
+.building {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+}
+
+.building li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.building li > :last-child {
+  grid-column: 2;
+}
