@@ -110,12 +110,12 @@ decks, so no client can see an undrawn card.
 
 ## Planets
 
-| Class    | Growth per Production phase | Notes                                             |
-| -------- | --------------------------- | ------------------------------------------------- |
-| Prime    | +1 per 4 population         | Worth 3 VP                                        |
-| Marginal | +1 per 8 population         | Worth 1 VP                                        |
-| Hostile  | none                        | No VP; can be settled                             |
-| Barren   | none                        | No VP; needs the Barren Settlement tech to settle |
+| Class    | Growth per Production phase | Notes                                          |
+| -------- | --------------------------- | ---------------------------------------------- |
+| Prime    | +1 per 4 population         | Worth 3 VP                                     |
+| Marginal | +1 per 8 population         | Worth 1 VP                                     |
+| Hostile  | none                        | No VP; can be settled                          |
+| Barren   | none                        | No VP; needs the Pressure Domes tech to settle |
 
 - Each planet has a population cap. Population above the cap at the end of a Production phase is lost.
 - A **Rich** planet doubles the Output of its colony.
@@ -222,7 +222,7 @@ On a Production phase every colony, one at a time:
 
 Rules:
 
-- A colony can't have more Industry than it has population until the Advanced Industry tech lifts
+- A colony can't have more Industry than it has population until the Heavy Industry tech lifts
   the cap.
 - A colony can't borrow Output from another colony to build an item. Several colonies can pay toward
   the same technology.
@@ -235,39 +235,39 @@ Drives and Industry have 3 levels and Arms has 4. Most levels offer two technolo
 cheaper modest one and a pricier strong one. Buying any technology at one level opens the next level
 of that track.
 
-| Track    | Level 1                                                                              | Level 2                                                                        | Level 3                                                                 |
-| -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Drives   | Ion Drive: speed 3 · Supply Relays: supply range 12 · Scout Engines: Scouts +1 speed | Fusion Drive: speed 4 · Free Range: unlimited supply range, needs speed 3      | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
-| Arms     | Defense Battery · Cruiser                                                            | Heavy Battery · Dreadnought                                                    | Fortress · Fire Control: a second shot after a miss                     |
-| Industry | Barren Settlement · Habitat: higher population caps                                  | Advanced Industry: 2 Industry per population · Deep Habitat: caps raised again | Automated Industry: no Industry cap                                     |
+| Track    | Level 1                                                                               | Level 2                                                                             | Level 3                                                                 |
+| -------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Drives   | Ion Drive: speed 3 · Supply Relays: supply range 12 · Courier Drives: Scouts +1 speed | Fusion Drive: speed 4 · Deep Space Logistics: unlimited supply range, needs speed 3 | Warp Drive: speed 6 · Subspace Comms: fleets can be re-ordered anywhere |
+| Arms     | Defense Battery · Cruiser                                                             | Heavy Battery · Dreadnought                                                         | Fortress · Fire Control: a second shot after a miss                     |
+| Industry | Pressure Domes · Hydroponics: higher population caps                                  | Heavy Industry: 2 Industry per population · Arcologies: caps raised again           | Automated Industry: no Industry cap                                     |
 
 Arms level 4 offers Hardened Hulls (each shot from an enemy without Fire Control has a 50% chance
 of having no effect) and the Planetary Shield.
 
 Starting numbers, to be tuned in playtesting:
 
-| Technology         | Cost                   | Needs         | Effect                                   |
-| ------------------ | ---------------------- | ------------- | ---------------------------------------- |
-| Ion Drive          | 30                     |               | Speed 3                                  |
-| Supply Relays      | 15                     |               | Supply range 12                          |
-| Scout Engines      | 10                     |               | +1 speed for fleets made only of Scouts  |
-| Fusion Drive       | 60, 45 after Ion Drive |               | Speed 4                                  |
-| Free Range         | 40                     | Ion Drive     | Unlimited supply range                   |
-| Warp Drive         | 100, 75 after Fusion   |               | Speed 6                                  |
-| Subspace Comms     | 50                     |               | Fleets in deep space take orders         |
-| Defense Battery    | 15                     |               | Build Defense Batteries                  |
-| Cruiser            | 30                     |               | Build Cruisers                           |
-| Heavy Battery      | 40, 30 after Defense   |               | Build Heavy Batteries                    |
-| Dreadnought        | 70, 55 after Cruiser   | Adv. Industry | Build Dreadnoughts                       |
-| Fortress           | 80                     | Adv. Industry | Build Fortresses                         |
-| Fire Control       | 60                     |               | Warships fire a second shot after a miss |
-| Hardened Hulls     | 80                     |               | Half of hits on your ships fail          |
-| Planetary Shield   | 100                    |               | Build Planetary Shields                  |
-| Barren Settlement  | 20                     |               | Transports can settle Barren worlds      |
-| Habitat            | 40                     |               | Population caps +25%                     |
-| Advanced Industry  | 50                     |               | Industry cap 2 per population            |
-| Deep Habitat       | 60, 45 after Habitat   |               | Population caps +50% (replaces Habitat)  |
-| Automated Industry | 80                     |               | No Industry cap                          |
+| Technology           | Cost                     | Needs          | Effect                                      |
+| -------------------- | ------------------------ | -------------- | ------------------------------------------- |
+| Ion Drive            | 30                       |                | Speed 3                                     |
+| Supply Relays        | 15                       |                | Supply range 12                             |
+| Courier Drives       | 10                       |                | +1 speed for fleets made only of Scouts     |
+| Fusion Drive         | 60, 45 after Ion Drive   |                | Speed 4                                     |
+| Deep Space Logistics | 40                       | Ion Drive      | Unlimited supply range                      |
+| Warp Drive           | 100, 75 after Fusion     |                | Speed 6                                     |
+| Subspace Comms       | 50                       |                | Fleets in deep space take orders            |
+| Defense Battery      | 15                       |                | Build Defense Batteries                     |
+| Cruiser              | 30                       |                | Build Cruisers                              |
+| Heavy Battery        | 40, 30 after Defense     |                | Build Heavy Batteries                       |
+| Dreadnought          | 70, 55 after Cruiser     | Heavy Industry | Build Dreadnoughts                          |
+| Fortress             | 80                       | Heavy Industry | Build Fortresses                            |
+| Fire Control         | 60                       |                | Warships fire a second shot after a miss    |
+| Hardened Hulls       | 80                       |                | Half of hits on your ships fail             |
+| Planetary Shield     | 100                      |                | Build Planetary Shields                     |
+| Pressure Domes       | 20                       |                | Transports can settle Barren worlds         |
+| Hydroponics          | 40                       |                | Population caps +25%                        |
+| Heavy Industry       | 50                       |                | Industry cap 2 per population               |
+| Arcologies           | 60, 45 after Hydroponics |                | Population caps +50% (replaces Hydroponics) |
+| Automated Industry   | 80                       |                | No Industry cap                             |
 
 - A level opens once a technology from the level below was owned at the start of the Production
   phase, so a player can't climb two levels in one phase.
@@ -288,7 +288,7 @@ Starting numbers, to be tuned in playtesting:
 - **Discounts.** Some technologies cost less if the player already owns a related one, for example
   Fusion Drive after Ion Drive.
 - **Cross-track links.** A few technologies need one from another track, for example Dreadnought
-  needs Advanced Industry. There are 2–3 such links in the whole tree.
+  needs Heavy Industry. There are 2–3 such links in the whole tree.
 
 ## Ships and defenses
 
