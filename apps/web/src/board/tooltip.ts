@@ -30,3 +30,20 @@ export const starTooltip = (view: GameView, hex: Hex): string[] | null => {
   }
   return [title, 'Unexplored'];
 };
+
+const TIP_GAP = 14;
+
+const placeAxis = (cursor: number, size: number, room: number): number => {
+  const after = cursor + TIP_GAP;
+  if (after + size <= room) return after;
+  return Math.max(0, Math.min(cursor - TIP_GAP - size, room - size));
+};
+
+export const placeTip = (
+  cursor: { readonly x: number; readonly y: number },
+  tip: { readonly width: number; readonly height: number },
+  room: { readonly width: number; readonly height: number },
+): { left: number; top: number } => ({
+  left: placeAxis(cursor.x, tip.width, room.width),
+  top: placeAxis(cursor.y, tip.height, room.height),
+});

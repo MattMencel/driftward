@@ -1,6 +1,6 @@
 import type { GameView, Hex } from '@driftward/rules';
 import { Application, Container } from 'pixi.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pixelToHex } from '../hexmath';
 import { backdrop, mapBounds } from './backdrop';
 import { LABEL_FONT } from './draw';
@@ -10,7 +10,7 @@ import { grid, supplyContour } from './grid';
 import type { Layer } from './layer';
 import { INK } from './palette';
 import { stars } from './stars';
-import { starTooltip } from './tooltip';
+import { placeTip, starTooltip } from './tooltip';
 
 export interface BoardProps {
   view: GameView;
@@ -32,6 +32,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 export const Board = (props: BoardProps) => {
   const host = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
   const [app, setApp] = useState<Application | null>(null);
   const [root, setRoot] = useState<Container | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -146,10 +147,22 @@ export const Board = (props: BoardProps) => {
     };
   }, [app, root, view, selectedFleet, focusStar, idle, route, supply]);
 
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (!tip || !el || !host.current) return;
+    const { left, top } = placeTip(
+      tip,
+      { width: el.offsetWidth, height: el.offsetHeight },
+      { width: host.current.clientWidth, height: host.current.clientHeight },
+    );
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+  }, [tip]);
+
   return (
     <div className="board" ref={host}>
       {tip && (
-        <div className="board-tip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
+        <div className="board-tip" ref={tipRef}>
           {tip.lines.map((line, i) => (
             <div key={i} className={i === 0 ? 'board-tip-title' : undefined}>
               {line}
