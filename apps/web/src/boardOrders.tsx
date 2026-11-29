@@ -6,15 +6,19 @@ import {
   type MoveOrder,
   type Order,
   starAt,
+  starById,
   validateOrders,
 } from '@driftward/rules';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActionWheel } from './board/ActionWheel';
 import type { View } from './board/counters';
+import { ColonyBuild } from './ColonyBuild';
 import { FleetTray } from './FleetTray';
 import type { FleetStatus } from './fleetStatus';
 import { fleetOrder, plannedRoute, without } from './orderList';
-import { type Effect, fleetWheel } from './wheels';
+import { budgets } from './production';
+import type { Plan } from './researchPlan';
+import { type Effect, fleetWheel, systemWheel } from './wheels';
 
 const NOTICE_MS = 2600;
 
@@ -37,6 +41,10 @@ export const useBoardOrders = ({
   toggleSleep,
   status,
   mode,
+  plan,
+  systemStar,
+  onSystem,
+  onResearch,
 }: {
   view: GameView;
   own: readonly Fleet[];
@@ -49,8 +57,16 @@ export const useBoardOrders = ({
   toggleSleep: (id: string) => void;
   status: (f: Fleet) => FleetStatus;
   mode: View;
+  plan: Plan;
+  systemStar: string | null;
+  onSystem: (star: string) => void;
+  onResearch: () => void;
 }) => {
-  const [wheel, setWheel] = useState<{ at: { x: number; y: number }; fleet: string } | null>(null);
+  const [wheel, setWheel] = useState<{
+    at: { x: number; y: number };
+    fleet?: string;
+    star?: string;
+  } | null>(null);
   const [targeting, setTargeting] = useState<string | null>(null);
   const [splitting, setSplitting] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -111,16 +127,24 @@ export const useBoardOrders = ({
 
   const pick = (effect: Effect) => {
     const id = wheel?.fleet ?? null;
+    const star = wheel?.star ?? null;
     setWheel(null);
-    if (!id) return;
     if (effect.do === 'orders') setOrders(effect.orders);
+    if (effect.do === 'details' && star) onSystem(star);
+    if (!id) return;
     if (effect.do === 'target') setTargeting(id);
     if (effect.do === 'split') setSplitting(id);
     if (effect.do === 'sleep') toggleSleep(id);
   };
 
   const onContext = (hex: Hex, at: { x: number; y: number }) => {
-    if (mode !== 'counters') return;
+    if (mode === 'system') {
+      const star = starAt(view.map, hex);
+      if (!star) return;
+      onSystem(star.id);
+      setWheel({ at, star: star.id });
+      return;
+    }
     const fleet = topAt(hex);
     if (!fleet) return;
     select(fleet.id);
@@ -149,7 +173,16 @@ export const useBoardOrders = ({
   };
 
   const onNext = () => {
-    if (mode !== 'counters' || idle.length === 0) return;
+    if (mode === 'system') {
+      const open = budgets(view, orders).filter((b) => b.output > b.spent);
+      if (open.length === 0) return;
+      const ids = open.map((b) => view.colonies.find((c) => c.id === b.colony)!.star);
+      const next = ids[(ids.indexOf(systemStar ?? '') + 1) % ids.length]!;
+      onSystem(next);
+      setCentre((c) => ({ hex: starById(view.map, next).hex, seq: (c?.seq ?? 0) + 1 }));
+      return;
+    }
+    if (idle.length === 0) return;
     const at = idle.findIndex((f) => f.id === selected);
     const next = idle[(at + 1) % idle.length]!;
     select(next.id);
@@ -158,8 +191,21 @@ export const useBoardOrders = ({
 
   const wheelFleet = fleetById(wheel?.fleet ?? null);
   const trayFleet = fleetById(splitting) ?? fleetById(selected);
+  const trayColony = view.colonies.find(
+    (c) => c.star === systemStar && c.controller === view.player,
+  );
   const overlay: ReactNode = (
     <>
+      {wheel?.star && (
+        <ActionWheel
+          at={wheel.at}
+          title={starById(view.map, wheel.star).name}
+          items={systemWheel(view, wheel.star, orders, plan)}
+          empty=""
+          onPick={pick}
+          onClose={() => setWheel(null)}
+        />
+      )}
       {wheel && wheelFleet && (
         <ActionWheel
           at={wheel.at}
@@ -169,6 +215,19 @@ export const useBoardOrders = ({
           onPick={pick}
           onClose={() => setWheel(null)}
         />
+      )}
+      {mode === 'system' && trayColony && (
+        <div className="board-tray board-tray-colony">
+          <strong>{starById(view.map, trayColony.star).name}</strong>
+          <ColonyBuild
+            view={view}
+            orders={orders}
+            setOrders={setOrders}
+            plan={plan}
+            colony={trayColony}
+            onPlanTab={onResearch}
+          />
+        </div>
       )}
       {mode === 'counters' && trayFleet && (
         <FleetTray

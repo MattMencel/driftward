@@ -1,4 +1,5 @@
 import {
+  type BuildItem,
   type Cargo,
   canTakeOrders,
   carrying,
@@ -6,16 +7,19 @@ import {
   type GameView,
   has,
   industryCap,
+  isProductionTurn,
   isWarship,
   type MergeOrder,
   nebulaSet,
   type Order,
+  PRICES,
   type Stance,
   type Star,
   speedOf,
   starAt,
   stepsThisTurn,
 } from '@driftward/rules';
+import { colonyBudget, DEFENCE_ITEMS, SHIP_ITEMS } from './colonyBudget';
 import {
   plannedRoute,
   setUnload,
@@ -25,12 +29,14 @@ import {
   without,
   withoutSplit,
 } from './orderList';
+import type { Plan } from './researchPlan';
 
 export type Effect =
   | { readonly do: 'orders'; readonly orders: Order[] }
   | { readonly do: 'target' }
   | { readonly do: 'split' }
-  | { readonly do: 'sleep' };
+  | { readonly do: 'sleep' }
+  | { readonly do: 'details' };
 
 export type WheelItem =
   | {
@@ -243,5 +249,65 @@ export const fleetWheel = (
       !armed ? 'no warships' : enemies.length === 0 && 'no enemy colony at the end of the move',
     ),
     group('Stance', stanceItems(fleet, list)),
+  ];
+};
+
+const UNIT_NAME: Readonly<Record<BuildItem, string>> = {
+  transport: 'Transport',
+  freight: 'Industry Transport',
+  scout: 'Scout',
+  frigate: 'Frigate',
+  cruiser: 'Cruiser',
+  dreadnought: 'Dreadnought',
+  industry: 'Industry +1',
+  defense: 'Defense Battery',
+  heavy: 'Heavy Battery',
+  fortress: 'Fortress',
+  shield: 'Planetary Shield',
+};
+
+const CLOSED = 'builds open on Production turns';
+
+export const systemWheel = (
+  view: GameView,
+  star: string,
+  list: Order[],
+  plan: Plan,
+): WheelItem[] => {
+  const details = action('Details', { do: 'details' });
+  const colony = view.colonies.find((c) => c.star === star && c.controller === view.player);
+  if (!colony) return [details];
+  const production = isProductionTurn(view.turn, view.lastTurn);
+  const b = colonyBudget(view, list, plan, colony);
+  const build = (k: BuildItem) => {
+    const n = b.items[k] ?? 0;
+    return action(
+      `${UNIT_NAME[k]}${n > 0 ? ` ×${n}` : ''} · ${PRICES[k]}`,
+      orders(b.setBuild({ ...b.items, [k]: n + 1 })),
+      { active: n > 0, disabled: !production ? CLOSED : (b.blocked(k) ?? false) },
+    );
+  };
+  const share = (label: string, amount: number) => {
+    const n = Math.max(0, Math.min(b.researchMax, amount));
+    return action(label, orders(b.setResearch(n)), {
+      active: n === b.researching,
+      disabled: n === b.researching && n !== amount && 'nothing more to put in',
+    });
+  };
+  return [
+    group('Ships', SHIP_ITEMS.filter(b.offered).map(build), !production && CLOSED),
+    group('Defenses', DEFENCE_ITEMS.filter(b.offered).map(build), !production && CLOSED),
+    build('industry'),
+    group(
+      'Research',
+      [
+        share('None', 0),
+        share('+1', b.researching + 1),
+        share('+5', b.researching + 5),
+        share(`All ${b.researchMax}`, b.researchMax),
+      ],
+      !production ? CLOSED : plan.length === 0 && 'research plan is empty',
+    ),
+    details,
   ];
 };

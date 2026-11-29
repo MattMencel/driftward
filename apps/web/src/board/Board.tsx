@@ -32,6 +32,7 @@ export interface BoardProps {
   onNext: () => void;
   centre: { readonly hex: Hex; readonly seq: number } | null;
   notice: string | null;
+  tools?: ReactNode;
   children?: ReactNode;
 }
 
@@ -339,6 +340,7 @@ export const Board = (props: BoardProps) => {
           ]}
           onChange={props.onMode}
         />
+        {props.tools}
         <button
           type="button"
           onClick={() => fitRef.current()}

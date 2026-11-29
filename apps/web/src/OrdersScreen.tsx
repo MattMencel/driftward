@@ -2,6 +2,8 @@ import {
   canTakeOrders,
   carrying,
   type Fleet,
+  type GameEvent,
+  type GameView,
   type Hex,
   inSupply,
   isProductionTurn,
@@ -38,6 +40,17 @@ import type { Session } from './session';
 type Tab = 'fleets' | 'colonies' | 'research' | 'log';
 
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
+
+const LogList = ({ view, log }: { view: GameView; log: readonly GameEvent[] }) => (
+  <section>
+    {log.length === 0 && <p className="muted">Nothing to report.</p>}
+    <ul className="log">
+      {log.map((e, i) => (
+        <li key={i}>{describe(view, e)}</li>
+      ))}
+    </ul>
+  </section>
+);
 
 export const OrdersScreen = ({
   session,
@@ -83,6 +96,13 @@ export const OrdersScreen = ({
   const openColonyAt = (colony: string | null) => {
     setOpenColony(colony);
     setSelectedStar(null);
+  };
+  const [drawer, setDrawer] = useState<'research' | 'log' | null>(null);
+  const systemStar = selectedStar ?? mine.find((c) => c.id === openColony)?.star ?? null;
+  const onSystem = (star: string) => {
+    setSelectedStar(star);
+    const colony = mine.find((c) => c.star === star);
+    if (colony) setOpenColony(colony.id);
   };
   const focusStar =
     selectedStar ??
@@ -140,6 +160,10 @@ export const OrdersScreen = ({
     toggleSleep,
     status,
     mode,
+    plan,
+    systemStar,
+    onSystem,
+    onResearch: () => setDrawer('research'),
   });
 
   const onHex = (hex: Hex, shift: boolean) => {
@@ -151,10 +175,8 @@ export const OrdersScreen = ({
       return;
     }
     if (mode === 'system') {
-      if (colony) {
-        setOpenColony(colony.id);
-        setTab('colonies');
-      }
+      setSelectedStar(star?.id ?? null);
+      if (colony) setOpenColony(colony.id);
       return;
     }
     if (fleet && canTakeOrders(view, fleet) && star && !sameHex(star.hex, fleet.hex)) {
@@ -198,7 +220,41 @@ export const OrdersScreen = ({
         mode={mode}
         onMode={setMode}
         {...interact.board}
-      />
+        tools={
+          <span className="seg">
+            {(
+              [
+                ['research', 'Research'],
+                ['log', `Log ${log.length}`],
+              ] as const
+            ).map(([id, text]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={drawer === id}
+                className={drawer === id ? 'on' : ''}
+                onClick={() => setDrawer(drawer === id ? null : id)}
+              >
+                {text}
+              </button>
+            ))}
+          </span>
+        }
+      >
+        {interact.board.children}
+        {drawer && (
+          <aside className="board-drawer" aria-label={drawer === 'research' ? 'Research' : 'Log'}>
+            <button type="button" className="board-drawer-close" onClick={() => setDrawer(null)}>
+              ×
+            </button>
+            {drawer === 'research' ? (
+              <ResearchPanel view={view} orders={orders} plan={plan} onPlan={changePlan} />
+            ) : (
+              <LogList view={view} log={log} />
+            )}
+          </aside>
+        )}
+      </Board>
       <aside className="panel">
         <header>
           <strong style={{ color: PLAYER_CSS[view.player] }}>
@@ -315,16 +371,7 @@ export const OrdersScreen = ({
           {tab === 'research' && (
             <ResearchPanel view={view} orders={orders} plan={plan} onPlan={changePlan} />
           )}
-          {tab === 'log' && (
-            <section>
-              {log.length === 0 && <p className="muted">Nothing to report.</p>}
-              <ul className="log">
-                {log.map((e, i) => (
-                  <li key={i}>{describe(view, e)}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {tab === 'log' && <LogList view={view} log={log} />}
         </div>
 
         <OrdersFooter
