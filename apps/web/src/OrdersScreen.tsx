@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Board } from './board/Board';
 import { openingView, type View } from './board/counters';
 import { PLAYER_CSS } from './board/palette';
+import { useBoardOrders } from './boardOrders';
 import { building } from './building';
 import { ColoniesPanel } from './ColoniesPanel';
 import { PlayerMark } from './controls';
@@ -127,10 +128,28 @@ export const OrdersScreen = ({
 
   const select = (f: Fleet | null) => setSelected(f?.id ?? null);
 
-  const onHex = (hex: Hex) => {
+  const interact = useBoardOrders({
+    view,
+    own,
+    orders,
+    setOrders,
+    selected,
+    select: setSelected,
+    idle,
+    asleep: sleeping,
+    toggleSleep,
+    status,
+    mode,
+  });
+
+  const onHex = (hex: Hex, shift: boolean) => {
     const star = starAt(view.map, hex);
     setSelectedStar(star?.id ?? null);
     const colony = star ? mine.find((c) => c.star === star.id) : undefined;
+    if (mode === 'counters' && interact.targeting) {
+      interact.target(hex, shift);
+      return;
+    }
     if (mode === 'system') {
       if (colony) {
         setOpenColony(colony.id);
@@ -173,11 +192,12 @@ export const OrdersScreen = ({
         selectedFleet={onBoard(selected)}
         focusStar={focusStar}
         idle={idle.map((f) => onBoard(f.id)!)}
-        route={route}
+        route={interact.dragRoute ?? route}
         supply={supply}
         onHex={onHex}
         mode={mode}
         onMode={setMode}
+        {...interact.board}
       />
       <aside className="panel">
         <header>

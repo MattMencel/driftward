@@ -1,8 +1,8 @@
 import type { GameView, Hex } from '@driftward/rules';
 import { Application, Assets, Container, type Texture } from 'pixi.js';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Segmented } from '../controls';
-import { pixelToHex } from '../hexmath';
+import { centre, pixelToHex } from '../hexmath';
 import { ICONS } from '../icons/Icon';
 import { backdrop, mapBounds } from './backdrop';
 import { type Camera, clampCamera, fitCamera, zoomAt } from './camera';
@@ -23,9 +23,16 @@ export interface BoardProps {
   idle: readonly string[];
   route: readonly Hex[];
   supply: readonly Hex[];
-  onHex: (hex: Hex) => void;
+  onHex: (hex: Hex, shift: boolean) => void;
   mode: View;
   onMode: (mode: View) => void;
+  onContext: (hex: Hex, at: { x: number; y: number }) => void;
+  onDragCounter: (from: Hex, over: Hex | null) => void;
+  onDropCounter: (from: Hex, to: Hex) => void;
+  onNext: () => void;
+  centre: { readonly hex: Hex; readonly seq: number } | null;
+  notice: string | null;
+  children?: ReactNode;
 }
 
 interface Tip {
@@ -62,10 +69,9 @@ export const Board = (props: BoardProps) => {
   const [peek, setPeek] = useState(false);
   const modeRef = useRef(props.mode);
   modeRef.current = props.mode;
-  const onMode = useRef(props.onMode);
-  onMode.current = props.onMode;
-  const onHex = useRef(props.onHex);
-  onHex.current = props.onHex;
+  const cb = useRef(props);
+  cb.current = props;
+  const centreRef = useRef<(hex: Hex) => void>(() => {});
   const viewRef = useRef(props.view);
   viewRef.current = props.view;
   const { view, selectedFleet, focusStar, idle, route, supply, mode } = props;
@@ -128,25 +134,59 @@ export const Board = (props: BoardProps) => {
       apply(fitCamera(bounds, app.screen));
     };
     fitRef.current = fit;
-    let press: { x: number; y: number; cam: Camera } | null = null;
+    centreRef.current = (hex: Hex) => {
+      fitted = false;
+      const p = centre(hex);
+      const scale = Math.max(cam.scale, DETAIL_SCALE);
+      apply(
+        clampCamera(
+          { scale, x: app.screen.width / 2 - p.x * scale, y: app.screen.height / 2 - p.y * scale },
+          bounds,
+          app.screen,
+        ),
+      );
+    };
+    let press: { x: number; y: number; cam: Camera; counter: Hex | null } | null = null;
     let dragged = false;
+    let over: string | null = null;
+    const ownCounterAt = (hex: Hex) => {
+      const v = viewRef.current;
+      return (
+        modeRef.current === 'counters' &&
+        v.fleets.some((f) => f.owner === v.player && f.hex.q === hex.q && f.hex.r === hex.r)
+      );
+    };
     const down = (e: { button: number; global: { x: number; y: number } }) => {
       if (e.button !== 0) return;
-      press = { x: e.global.x, y: e.global.y, cam };
+      const hex = hexAt(e);
+      press = { x: e.global.x, y: e.global.y, cam, counter: ownCounterAt(hex) ? hex : null };
       dragged = false;
+      over = null;
     };
-    const up = () => {
+    const up = (e: { global: { x: number; y: number } }) => {
+      if (press?.counter && dragged) cb.current.onDropCounter(press.counter, hexAt(e));
       press = null;
       app.canvas.style.cursor = '';
     };
-    const tap = (e: { global: { x: number; y: number } }) => {
-      if (!dragged) onHex.current(hexAt(e));
+    const tap = (e: { global: { x: number; y: number }; shiftKey?: boolean }) => {
+      if (!dragged) cb.current.onHex(hexAt(e), !!e.shiftKey);
     };
     const move = (e: { global: { x: number; y: number } }) => {
       if (press) {
         const dx = e.global.x - press.x;
         const dy = e.global.y - press.y;
         if (!dragged && Math.hypot(dx, dy) > DRAG) dragged = true;
+        if (dragged && press.counter) {
+          app.canvas.style.cursor = 'grabbing';
+          setTip(null);
+          const hex = hexAt(e);
+          const key = `${hex.q},${hex.r}`;
+          if (key !== over) {
+            over = key;
+            cb.current.onDragCounter(press.counter, hex);
+          }
+          return;
+        }
         if (dragged) {
           fitted = false;
           app.canvas.style.cursor = 'grabbing';
@@ -179,6 +219,12 @@ export const Board = (props: BoardProps) => {
       );
       setTip(null);
     };
+    const context = (e: MouseEvent) => {
+      e.preventDefault();
+      const local = world.toLocal({ x: e.offsetX, y: e.offsetY });
+      setTip(null);
+      cb.current.onContext(pixelToHex(local.x, local.y), { x: e.offsetX, y: e.offsetY });
+    };
     const resize = () => (fitted ? fit() : apply(clampCamera(cam, bounds, app.screen)));
     app.stage.on('pointerdown', down);
     app.stage.on('pointerup', up);
@@ -187,6 +233,7 @@ export const Board = (props: BoardProps) => {
     app.stage.on('pointermove', move);
     app.stage.on('pointerleave', leave);
     app.canvas.addEventListener('wheel', wheel, { passive: false });
+    app.canvas.addEventListener('contextmenu', context);
     fit();
     app.renderer.on('resize', resize);
     const tick = () => sky.tick?.(performance.now() / 1000);
@@ -197,6 +244,8 @@ export const Board = (props: BoardProps) => {
       if (!app.renderer) return;
       app.ticker.remove(tick);
       fitRef.current = () => {};
+      centreRef.current = () => {};
+      app.canvas.removeEventListener('contextmenu', context);
       app.stage.off('pointerdown', down);
       app.stage.off('pointerup', up);
       app.stage.off('pointerupoutside', up);
@@ -238,7 +287,8 @@ export const Board = (props: BoardProps) => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
       if (e.key === 'f') fitRef.current();
-      if (e.key === 'v') onMode.current(modeRef.current === 'system' ? 'counters' : 'system');
+      if (e.key === 'n') cb.current.onNext();
+      if (e.key === 'v') cb.current.onMode(modeRef.current === 'system' ? 'counters' : 'system');
       if (e.key === 't') setPeek(true);
     };
     const release = (e: KeyboardEvent) => {
@@ -255,6 +305,10 @@ export const Board = (props: BoardProps) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (props.centre) centreRef.current(props.centre.hex);
+  }, [props.centre]);
+
   useLayoutEffect(() => {
     const el = tipRef.current;
     if (!tip || !el || !host.current) return;
@@ -269,6 +323,12 @@ export const Board = (props: BoardProps) => {
 
   return (
     <div className="board" ref={host}>
+      {props.notice && (
+        <div className="board-notice" role="status">
+          {props.notice}
+        </div>
+      )}
+      {props.children}
       <div className="board-tools">
         <Segmented
           label="View (V)"

@@ -43,3 +43,143 @@
   gap: 8px;
   align-items: center;
 }
+
+.wheel-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.wheel-hub,
+.wheel-item,
+.wheel-empty {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.wheel-hub,
+.wheel-item {
+  background: var(--card);
+  border: 1px solid var(--card-ink);
+  color: var(--text);
+}
+
+.wheel-hub {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  white-space: normal;
+  line-height: 1.15;
+  font-size: 12px;
+}
+
+.wheel-back {
+  margin-right: 2px;
+}
+
+.wheel-item {
+  min-width: 84px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.wheel-item:disabled {
+  opacity: 1;
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.wheel-item.on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.wheel-item small {
+  display: block;
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.wheel-empty {
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--card-ink);
+  border-radius: 2px;
+  color: var(--muted);
+}
+
+.board-notice {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--card-ink);
+  border-radius: 2px;
+  color: var(--text);
+}
+
+.tray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--card);
+  border-top: 1px solid var(--card-ink);
+}
+
+.tray-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.tray-head .seg {
+  margin-left: auto;
+}
+
+.tray-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow-x: auto;
+}
+
+.tray-fleet {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 120px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.tray-fleet.active {
+  outline: 2px solid var(--accent);
+}
+
+.tray-drop {
+  min-height: 70px;
+  border: 1px dashed var(--accent);
+  border-radius: 4px;
+}
+
+.chit-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: grab;
+}
+
+fieldset.tray-drop {
+  margin: 0;
+}

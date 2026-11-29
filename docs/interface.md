@@ -84,7 +84,8 @@ apart never compete for the same click. Zoom only changes how things are drawn.
 - Every fleet in a hex goes in one stack, drawn as its top chit over a depth edge with the number
   of fleets. Zoomed out past the point where a chit is readable, a stack draws as the player's
   shape with a count instead.
-- Clicking a stack of several fleets fans it out, and the player picks one.
+- Clicking a stack of several fleets brings the next one to the top. The wheel, a drag and the
+  tray's selection act on the top fleet.
 - A fleet that needs orders gets a dashed amber ring. A sleeping fleet's counter is dimmed.
 - Dragging one of your counters onto a star gives it a move order to that star. The route and the
   supply contour draw live during the drag, and a drop on a star the fleet can't reach is refused
@@ -122,9 +123,13 @@ An item the player can't use right now stays on the ring, greyed out, and its hi
 - Move: pick a destination star on the map. Waypoints are added with Shift-click.
 - Split: turns the tray into drop zones for a new fleet.
 - Merge ›: a ring of the other fleets of yours in the hex.
-- Hold.
+- Hold: stop on this star instead of carrying on along the route.
 - Sleep, or Wake on a sleeping fleet.
-- Unload ›: a ring of the explored planets at the destination, or at the current star.
+- Unload ›: a ring of the explored planets here and at the end of this turn's move. Picking one
+  lands every free colonist there, and picking it again cancels. Industry Transports get their own
+  entries for your colonies. The fleet tray adjusts the count.
+- Attack ›: a ring of the enemy colonies at the end of the move, for a fleet with warships.
+- Stance ›: Target warships or unarmed, and Never retreat, Retreat if losing or Retreat at once.
 
 **System wheel** (System view, on a star with a colony of yours):
 

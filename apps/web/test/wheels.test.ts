@@ -1,0 +1,80 @@
+import { createGame, type Fleet, ownFleets, viewFor } from '@driftward/rules';
+import { describe, expect, it } from 'vitest';
+import { fleetWheel, type WheelItem } from '../src/wheels';
+
+const view = viewFor(createGame({ players: 2, seed: 1 }), 0);
+const star = view.map.stars[0]!;
+const base = ownFleets(view)[0]!;
+const at = (id: string, ships = base.ships): Fleet => ({
+  ...base,
+  id,
+  ships,
+  hex: star.hex,
+  route: [],
+});
+
+const find = (items: readonly WheelItem[], label: string) => items.find((i) => i.label === label);
+
+describe('fleetWheel', () => {
+  it('offers nothing to a fleet in deep space', () => {
+    const lost = { ...at('f1'), hex: { q: -40, r: -40 } };
+    expect(fleetWheel(view, lost, [lost], [], false)).toEqual([]);
+  });
+
+  it('greys out Merge with a reason when the fleet is alone', () => {
+    const f = at('f1');
+    expect(find(fleetWheel(view, f, [f], [], false), 'Merge')).toMatchObject({
+      disabled: 'no other fleet here',
+    });
+  });
+
+  it('lists the other fleets in the hex to merge, and toggles a merge order', () => {
+    const a = at('a');
+    const b = at('b');
+    const merge = find(fleetWheel(view, a, [a, b], [], false), 'Merge');
+    expect(merge?.kind).toBe('group');
+    const item = merge?.kind === 'group' ? merge.children[0] : undefined;
+    expect(item).toMatchObject({
+      label: 'b',
+      effect: { do: 'orders', orders: [{ type: 'merge', fleets: ['a', 'b'] }] },
+    });
+  });
+
+  it('greys out Split for a single ship', () => {
+    const f = at('f1', base.ships.slice(0, 1));
+    expect(find(fleetWheel(view, f, [f], [], false), 'Split')).toMatchObject({
+      disabled: 'only one ship',
+    });
+  });
+
+  it('offers Undo split on a fleet born from a split this turn', () => {
+    const f = at('f1+1');
+    const split = { type: 'split' as const, fleet: 'f1', ships: [], as: 'f1+1' };
+    const undo = find(fleetWheel(view, f, [f], [split], false), 'Undo split');
+    expect(undo).toMatchObject({ effect: { do: 'orders', orders: [] } });
+  });
+
+  it('greys out Hold without a route to stop on', () => {
+    const f = at('f1');
+    expect(find(fleetWheel(view, f, [f], [], false), 'Hold')).toMatchObject({
+      disabled: 'no route to hold',
+    });
+  });
+
+  it('turns Sleep into Wake for a sleeping fleet', () => {
+    const f = at('f1');
+    expect(find(fleetWheel(view, f, [f], [], true), 'Wake')).toMatchObject({
+      effect: { do: 'sleep' },
+    });
+  });
+
+  it('marks the current stance as active', () => {
+    const f = at('f1');
+    const stance = find(fleetWheel(view, f, [f], [], false), 'Stance');
+    const active =
+      stance?.kind === 'group'
+        ? stance.children.filter((c) => c.kind === 'action' && c.active)
+        : [];
+    expect(active.map((a) => a.label)).toHaveLength(2);
+  });
+});
