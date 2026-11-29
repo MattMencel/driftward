@@ -3,6 +3,7 @@ import { Application, Container } from 'pixi.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pixelToHex } from '../hexmath';
 import { backdrop, mapBounds } from './backdrop';
+import { type Camera, clampCamera, fitCamera, zoomAt } from './camera';
 import { LABEL_FONT } from './draw';
 import { fleets, routeLine } from './fleets';
 import { focusRing } from './focus';
@@ -28,6 +29,13 @@ interface Tip {
   readonly lines: readonly string[];
 }
 
+const DRAG = 4;
+const ZOOM_SPEED = 0.0015;
+
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const Board = (props: BoardProps) => {
@@ -36,6 +44,7 @@ export const Board = (props: BoardProps) => {
   const [app, setApp] = useState<Application | null>(null);
   const [root, setRoot] = useState<Container | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
+  const fitRef = useRef<() => void>(() => {});
   const onHex = useRef(props.onHex);
   onHex.current = props.onHex;
   const viewRef = useRef(props.view);
@@ -84,30 +93,80 @@ export const Board = (props: BoardProps) => {
       const local = world.toLocal(e.global);
       return pixelToHex(local.x, local.y);
     };
-    const tap = (e: { global: { x: number; y: number } }) => onHex.current(hexAt(e));
+    const bounds = mapBounds(map);
+    let cam: Camera = fitCamera(bounds, app.screen);
+    let fitted = true;
+    const apply = (next: Camera) => {
+      cam = next;
+      world.scale.set(cam.scale);
+      world.position.set(cam.x, cam.y);
+    };
+    const fit = () => {
+      fitted = true;
+      apply(fitCamera(bounds, app.screen));
+    };
+    fitRef.current = fit;
+    let press: { x: number; y: number; cam: Camera } | null = null;
+    let dragged = false;
+    const down = (e: { button: number; global: { x: number; y: number } }) => {
+      if (e.button !== 0) return;
+      press = { x: e.global.x, y: e.global.y, cam };
+      dragged = false;
+    };
+    const up = () => {
+      press = null;
+      app.canvas.style.cursor = '';
+    };
+    const tap = (e: { global: { x: number; y: number } }) => {
+      if (!dragged) onHex.current(hexAt(e));
+    };
     const move = (e: { global: { x: number; y: number } }) => {
+      if (press) {
+        const dx = e.global.x - press.x;
+        const dy = e.global.y - press.y;
+        if (!dragged && Math.hypot(dx, dy) > DRAG) dragged = true;
+        if (dragged) {
+          fitted = false;
+          app.canvas.style.cursor = 'grabbing';
+          apply(
+            clampCamera(
+              { scale: press.cam.scale, x: press.cam.x + dx, y: press.cam.y + dy },
+              bounds,
+              app.screen,
+            ),
+          );
+          setTip(null);
+          return;
+        }
+      }
       const lines = starTooltip(viewRef.current, hexAt(e));
       setTip(lines ? { x: e.global.x, y: e.global.y, lines } : null);
     };
     const leave = () => setTip(null);
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      fitted = false;
+      apply(
+        zoomAt(
+          cam,
+          { x: e.offsetX, y: e.offsetY },
+          Math.exp(-e.deltaY * ZOOM_SPEED),
+          bounds,
+          app.screen,
+        ),
+      );
+      setTip(null);
+    };
+    const resize = () => (fitted ? fit() : apply(clampCamera(cam, bounds, app.screen)));
+    app.stage.on('pointerdown', down);
+    app.stage.on('pointerup', up);
+    app.stage.on('pointerupoutside', up);
     app.stage.on('pointertap', tap);
     app.stage.on('pointermove', move);
     app.stage.on('pointerleave', leave);
-    const bounds = mapBounds(map);
-    const fit = () => {
-      const pad = 16;
-      const scale = Math.min(
-        (app.screen.width - pad * 2) / bounds.width,
-        (app.screen.height - pad * 2) / bounds.height,
-      );
-      world.scale.set(scale);
-      world.position.set(
-        (app.screen.width - bounds.width * scale) / 2 - bounds.x * scale,
-        (app.screen.height - bounds.height * scale) / 2 - bounds.y * scale,
-      );
-    };
+    app.canvas.addEventListener('wheel', wheel, { passive: false });
     fit();
-    app.renderer.on('resize', fit);
+    app.renderer.on('resize', resize);
     const tick = () => sky.tick?.(performance.now() / 1000);
     if (!reducedMotion()) app.ticker.add(tick);
     setRoot(world);
@@ -115,10 +174,15 @@ export const Board = (props: BoardProps) => {
       setRoot(null);
       if (!app.renderer) return;
       app.ticker.remove(tick);
+      fitRef.current = () => {};
+      app.stage.off('pointerdown', down);
+      app.stage.off('pointerup', up);
+      app.stage.off('pointerupoutside', up);
       app.stage.off('pointertap', tap);
       app.stage.off('pointermove', move);
       app.stage.off('pointerleave', leave);
-      app.renderer.off('resize', fit);
+      app.canvas.removeEventListener('wheel', wheel);
+      app.renderer.off('resize', resize);
       world.destroy({ children: true });
     };
   }, [app, map]);
@@ -147,6 +211,15 @@ export const Board = (props: BoardProps) => {
     };
   }, [app, root, view, selectedFleet, focusStar, idle, route, supply]);
 
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'f' || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      fitRef.current();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
   useLayoutEffect(() => {
     const el = tipRef.current;
     if (!tip || !el || !host.current) return;
@@ -161,6 +234,14 @@ export const Board = (props: BoardProps) => {
 
   return (
     <div className="board" ref={host}>
+      <button
+        type="button"
+        className="board-fit"
+        onClick={() => fitRef.current()}
+        title="Fit the map to the screen (F)"
+      >
+        Fit
+      </button>
       {tip && (
         <div className="board-tip" ref={tipRef}>
           {tip.lines.map((line, i) => (
