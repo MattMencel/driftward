@@ -157,11 +157,11 @@ resolution.
   have no limit. Drives research extends the range and then removes it. The whole route is checked
   when the order is given. If supply shrinks later, the fleet still flies on to its destination.
   The engine tracks range and draws it as an overlay. There are no range markers on the map.
-- **Fleets awaiting orders.** The fleet list puts fleets at a star with no orders and no route at
-  the top, and the map rings them, so none is forgotten. A continuing route or a hold counts as
+- **Fleets awaiting orders.** The map rings fleets at a star with no orders and no route, and the
+  Next key cycles through them, so none is forgotten. A continuing route or a hold counts as
   orders. Fleets in deep space can't take orders, so they never count as waiting.
 - **Sleeping fleets.** A player can put a fleet that is meant to stay put, such as a garrison, to
-  sleep. It sinks to the bottom of the list and stops counting as waiting. It wakes by itself when
+  sleep. It drops out of the Next cycle and stops counting as waiting. It wakes by itself when
   an enemy fleet is seen within 3 hexes, which is close enough to arrive within a turn or two at
   starting speeds. Sleep is a client-side flag stored with the hotseat save, not an order, so it
   never reaches the engine or other players.
@@ -216,7 +216,7 @@ gives every player a filtered view, so nothing hidden ever reaches their screen.
 - An unload order names a planet the player has already explored. A fleet can move to that star
   and unload in the same turn. The unload fails if the fleet is stopped before reaching it.
 - A fleet can also unload at the star it starts the turn at and fly on: the unloading Transports
-  leave the fleet before it moves and stay behind to land. The orders panel shows them as gone from
+  leave the fleet before it moves and stay behind to land. The fleet tray shows them as gone from
   the fleet at once.
 - One fleet can unload onto several planets in a turn, up to the Transports it carries in all.
 - If several players unload onto the same unclaimed planet in the same turn, all of them fail and
@@ -419,75 +419,9 @@ The repo copies patterns and selected code from Open ASL. It doesn't share packa
 - Firebase, with the server running the engine, arrives in milestone 2.
 - Licence: AGPL-3.0 with the Commons Clause.
 
-## Art
+## Art and interface
 
-The look is a navigator's chart: dark ink, fine linework and a faint plotted grid, with glow kept
-for the stars. Everything is procedural or flat vector. There's no hand-painted art in v1.
-
-**Colour.**
-
-- Player colours are orange `#D6812E`, periwinkle `#908AEA`, pink `#F7B9F0` and lime `#9BEA6A`.
-  Every pair stays at least ΔE 15 apart (OKLab × 100) under simulated protanopia, deuteranopia and
-  tritanopia, and every colour is at least ΔE 10 from the star colours in normal vision. A test
-  holds the palette to those limits.
-- Colour never carries ownership alone: each player also has a fleet marker shape (chevron,
-  diamond, square, circle).
-- Cyan `#4FC3F7` is the interface accent. It isn't a player colour.
-- Stars keep their spectral colours: B `#8FB4FF`, A `#F2F5FF`, G `#FFE27A`, K `#FFAD5C`,
-  M `#FF6B5C`.
-
-**The board.**
-
-- A static starfield in three depth layers, drawn once per game from the seed.
-- Nebulae are soft procedural clouds from the seed, over the nebula hexes, with a faint outline
-  around each nebula region so the movement cost stays readable.
-- The hex grid is always visible but faint, and brightens along a planned route.
-- Star size scales with spectral class, B largest and M smallest, with a soft glow.
-- Each explored star shows one pip per planet: colour for habitability, size for population cap,
-  and a ring for a rich planet. Hovering a star gives the exact numbers.
-- Three states of knowledge: an unexplored star is a hollow outline, current information is solid,
-  and stale information (an old colony or presence sighting, or a remembered fleet) is dashed and
-  faded, with the turn it was seen.
-- Supply range is a dotted contour in the player's colour.
-- A colony's defences are marks on its ring: a tick per Defense Battery, a longer tick per Heavy
-  Battery, a heavier outer ring for a Fortress and a dome arc for a Planetary Shield, shown only
-  when the viewer knows them.
-- Motion is ambient only: nebulae drift, stars twinkle and the selected fleet pulses. Nothing
-  animates a game state change. All motion stops under `prefers-reduced-motion`.
-
-**The interface.**
-
-- IBM Plex, self-hosted: Plex Sans Condensed for labels and text, Plex Mono for numbers.
-- Selecting a star pins a system card to the top of the side panel, styled like card stock, with a
-  row per planet.
-- Ships, installations and Industry appear as chits in panels and cards, after the cardboard
-  counters of 1970s wargames: a rounded square in the owner's colour, inked technical line art,
-  the count in the corner and the unit name in ink on a cream band, with a hard offset shadow.
-  Chit ink keeps at least 4.5:1 contrast on every player colour, and a test holds it there.
-- The line art is original to Driftward, single-colour SVG.
-- The map shows fleets by player shape, not by chit: a chit is unreadable at marker size.
-- Every screen shares one set of cardboard controls. Buttons are die-cut card with the chits'
-  offset shadow and press flat to cream when chosen. Small choices are segmented button rows.
-  Counts are −/+ steppers on a cream strip that also take typed numbers.
-- The orders panel pins the system card and the selected fleet at the top, with Fleets, Colonies,
-  Research and Log tabs below. A sticky footer shows the order count with any errors and End
-  turn, and opens the list of this turn's orders.
-- Split off turns a fleet's chits into steppers that pick the ships for a new fleet. Split creates
-  it at once, named after its parent (f1+1) until the turn resolves and it gets a real id, and both
-  fleets take their own orders that turn. Undo split folds it back and drops its orders.
-- Colonies build from a tray of chits: clicking one adds a unit, and a budget bar turns red when
-  the spend passes Output.
-- Each colony header is a band in its star's spectral colour, with a habitability pill, Rich, and
-  the Output still unspent. One colony is open at a time. Opening a colony rings its hex on the map
-  with a pulsing outline, and clicking a star you hold opens its colony (and switches to the
-  Colonies tab when no fleet of yours is there to select).
-- Research is planned once per player, not per colony. The Research tab pins an ordered plan above
-  a tree of the three tracks, coloured per track, with each level's unlock rule written between
-  levels, cross-track requirements tagged, and discounts shown. Clicking an open technology adds
-  it to the plan. Each colony only sets how much Output goes to research; the client fills the plan
-  from the top and writes each colony's share into its build order, never paying past a
-  technology's cost. Progress bars show what is paid in solid colour and this turn's payments
-  striped. The plan is kept with the hotseat session and drops technologies once researched.
+How the game looks and how a player gives orders: see [interface.md](interface.md).
 
 ## Deferred
 
