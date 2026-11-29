@@ -1,6 +1,6 @@
-import { createGame, type Fleet, ownFleets, viewFor } from '@driftward/rules';
+import { createGame, type Fleet, type GameView, ownFleets, viewFor } from '@driftward/rules';
 import { describe, expect, it } from 'vitest';
-import { fleetWheel, type WheelItem } from '../src/wheels';
+import { fleetWheel, systemWheel, type WheelItem } from '../src/wheels';
 
 const view = viewFor(createGame({ players: 2, seed: 1 }), 0);
 const star = view.map.stars[0]!;
@@ -76,5 +76,63 @@ describe('fleetWheel', () => {
         ? stance.children.filter((c) => c.kind === 'action' && c.active)
         : [];
     expect(active.map((a) => a.label)).toHaveLength(2);
+  });
+});
+
+describe('systemWheel', () => {
+  const colony = {
+    id: 'c1',
+    owner: 0,
+    controller: 0,
+    star: star.id,
+    planet: 0,
+    population: 20,
+    industry: 0,
+    batteries: { defense: 0, heavy: 0, fortress: 0 },
+    shield: false,
+    lastSeen: 4,
+  };
+  const held = (turn: number): GameView => ({
+    ...view,
+    turn,
+    fleets: [],
+    colonies: [colony],
+    systems: { ...view.systems, [star.id]: [{ habitability: 'prime', cap: 60, rich: false }] },
+  });
+
+  it('offers only Details on a star without a colony of yours', () => {
+    expect(systemWheel(view, star.id, [], []).map((i) => i.label)).toEqual(['Details']);
+  });
+
+  it('closes building outside Production turns', () => {
+    expect(find(systemWheel(held(5), star.id, [], []), 'Ships')).toMatchObject({
+      disabled: 'builds open on Production turns',
+    });
+  });
+
+  it('adds one ship to the build order on a Production turn', () => {
+    const ships = find(systemWheel(held(4), star.id, [], []), 'Ships');
+    const frigate =
+      ships?.kind === 'group'
+        ? ships.children.find((c) => c.label.startsWith('Frigate'))
+        : undefined;
+    expect(frigate).toMatchObject({
+      effect: { do: 'orders', orders: [{ type: 'build', colony: 'c1', items: { frigate: 1 } }] },
+    });
+  });
+
+  it('names the technology a locked unit needs', () => {
+    const ships = find(systemWheel(held(4), star.id, [], []), 'Ships');
+    const cruiser =
+      ships?.kind === 'group'
+        ? ships.children.find((c) => c.label.startsWith('Cruiser'))
+        : undefined;
+    expect(cruiser?.disabled).toMatch(/^needs /);
+  });
+
+  it('greys out research with an empty plan', () => {
+    expect(find(systemWheel(held(4), star.id, [], []), 'Research')).toMatchObject({
+      disabled: 'research plan is empty',
+    });
   });
 });

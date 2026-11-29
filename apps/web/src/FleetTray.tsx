@@ -54,8 +54,8 @@ export const FleetTray = ({
       onSplitDone(as);
     };
     return (
-      <div className="tray">
-        <div className="tray-head">
+      <div className="board-tray">
+        <div className="board-tray-head">
           <strong>Split {source.id}</strong>
           <span className="muted">Drag chits into the new fleet, or click them.</span>
           <span className="seg">
@@ -77,8 +77,8 @@ export const FleetTray = ({
             </button>
           </span>
         </div>
-        <div className="tray-row">
-          <div className="tray-fleet">
+        <div className="board-tray-row">
+          <div className="board-tray-fleet">
             <span>{source.id}</span>
             <span className="chits">
               {kept.map(([t, n]) => {
@@ -100,7 +100,7 @@ export const FleetTray = ({
           </div>
           <span className="muted">→</span>
           <fieldset
-            className="tray-fleet tray-drop"
+            className="board-tray-fleet board-tray-drop"
             aria-label="New fleet"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -130,8 +130,8 @@ export const FleetTray = ({
   }
 
   return (
-    <div className="tray">
-      <div className="tray-row">
+    <div className="board-tray">
+      <div className="board-tray-row">
         {fleets.map((f) => {
           const s = status(f);
           const joined = mergedInto(orders, f.id);
@@ -139,7 +139,7 @@ export const FleetTray = ({
             <button
               type="button"
               key={f.id}
-              className={['tray-fleet', f.id === selected ? 'active' : ''].join(' ').trim()}
+              className={['board-tray-fleet', f.id === selected ? 'active' : ''].join(' ').trim()}
               draggable
               onDragStart={(e) => e.dataTransfer.setData(DRAG_FLEET, f.id)}
               onDragOver={(e) => e.preventDefault()}
