@@ -16,6 +16,7 @@ import {
 } from '@driftward/rules';
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from './board/Board';
+import { openingView, type View } from './board/counters';
 import { PLAYER_CSS } from './board/palette';
 import { building } from './building';
 import { ColoniesPanel } from './ColoniesPanel';
@@ -61,6 +62,9 @@ export const OrdersScreen = ({
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('fleets');
+  const [mode, setMode] = useState<View>(() =>
+    openingView(isProductionTurn(view.turn, view.lastTurn)),
+  );
   const plan = livePlan(view.research, savedPlan);
   const mine = view.colonies.filter((c) => c.controller === view.player);
   const [openColony, setOpenColony] = useState<string | null>(() => mine[0]?.id ?? null);
@@ -127,6 +131,13 @@ export const OrdersScreen = ({
     const star = starAt(view.map, hex);
     setSelectedStar(star?.id ?? null);
     const colony = star ? mine.find((c) => c.star === star.id) : undefined;
+    if (mode === 'system') {
+      if (colony) {
+        setOpenColony(colony.id);
+        setTab('colonies');
+      }
+      return;
+    }
     if (fleet && canTakeOrders(view, fleet) && star && !sameHex(star.hex, fleet.hex)) {
       const move: MoveOrder = { type: 'move', fleet: fleet.id, destination: star.id };
       setOrders([...without(without(orders, 'move', fleet.id), 'hold', fleet.id), move]);
@@ -165,6 +176,8 @@ export const OrdersScreen = ({
         route={route}
         supply={supply}
         onHex={onHex}
+        mode={mode}
+        onMode={setMode}
       />
       <aside className="panel">
         <header>

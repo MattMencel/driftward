@@ -1,17 +1,20 @@
 import type { GameView, Hex } from '@driftward/rules';
-import { Application, Container } from 'pixi.js';
+import { Application, Assets, Container, type Texture } from 'pixi.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Segmented } from '../controls';
 import { pixelToHex } from '../hexmath';
+import { ICONS } from '../icons/Icon';
 import { backdrop, mapBounds } from './backdrop';
 import { type Camera, clampCamera, fitCamera, zoomAt } from './camera';
+import { DETAIL_SCALE, type View } from './counters';
 import { LABEL_FONT } from './draw';
-import { fleets, routeLine } from './fleets';
+import { fleets, type Icons, routeLine } from './fleets';
 import { focusRing } from './focus';
 import { grid, supplyContour } from './grid';
 import type { Layer } from './layer';
 import { INK } from './palette';
 import { stars } from './stars';
-import { placeTip, starTooltip } from './tooltip';
+import { hexTooltip, placeTip } from './tooltip';
 
 export interface BoardProps {
   view: GameView;
@@ -21,6 +24,8 @@ export interface BoardProps {
   route: readonly Hex[];
   supply: readonly Hex[];
   onHex: (hex: Hex) => void;
+  mode: View;
+  onMode: (mode: View) => void;
 }
 
 interface Tip {
@@ -31,6 +36,13 @@ interface Tip {
 
 const DRAG = 4;
 const ZOOM_SPEED = 0.0015;
+
+const SHIPS = ['scout', 'transport', 'frigate', 'cruiser', 'dreadnought'] as const;
+
+const loadIcons = async (): Promise<Icons> => {
+  const textures = await Promise.all(SHIPS.map((s) => Assets.load<Texture>(ICONS[s])));
+  return Object.fromEntries(SHIPS.map((s, i) => [s, textures[i]!])) as unknown as Icons;
+};
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -45,11 +57,18 @@ export const Board = (props: BoardProps) => {
   const [root, setRoot] = useState<Container | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const fitRef = useRef<() => void>(() => {});
+  const [icons, setIcons] = useState<Icons | null>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const [peek, setPeek] = useState(false);
+  const modeRef = useRef(props.mode);
+  modeRef.current = props.mode;
+  const onMode = useRef(props.onMode);
+  onMode.current = props.onMode;
   const onHex = useRef(props.onHex);
   onHex.current = props.onHex;
   const viewRef = useRef(props.view);
   viewRef.current = props.view;
-  const { view, selectedFleet, focusStar, idle, route, supply } = props;
+  const { view, selectedFleet, focusStar, idle, route, supply, mode } = props;
   const { map } = view;
 
   useEffect(() => {
@@ -58,6 +77,8 @@ export const Board = (props: BoardProps) => {
     const pixi = new Application();
     (async () => {
       await document.fonts.load(`28px ${LABEL_FONT}`).catch(() => []);
+      const loaded = await loadIcons().catch(() => null);
+      if (!destroyed) setIcons(loaded);
       if (destroyed) return;
       await pixi.init({
         resizeTo: host.current!,
@@ -100,6 +121,7 @@ export const Board = (props: BoardProps) => {
       cam = next;
       world.scale.set(cam.scale);
       world.position.set(cam.x, cam.y);
+      setZoomed(cam.scale >= DETAIL_SCALE);
     };
     const fit = () => {
       fitted = true;
@@ -139,7 +161,7 @@ export const Board = (props: BoardProps) => {
           return;
         }
       }
-      const lines = starTooltip(viewRef.current, hexAt(e));
+      const lines = hexTooltip(viewRef.current, hexAt(e));
       setTip(lines ? { x: e.global.x, y: e.global.y, lines } : null);
     };
     const leave = () => setTip(null);
@@ -196,8 +218,9 @@ export const Board = (props: BoardProps) => {
       stars(view),
       focusRing(view, focusStar),
       routeLine(view, selectedFleet, route),
-      fleets(view, selectedFleet, idle),
+      fleets(view, selectedFleet, idle, mode === 'counters' && zoomed ? icons : null),
     ];
+    layers[layers.length - 1]!.node.visible = !peek;
     for (const l of layers) root.addChild(l.node);
     const tick = () => {
       const t = performance.now() / 1000;
@@ -209,15 +232,27 @@ export const Board = (props: BoardProps) => {
       app.ticker.remove(tick);
       for (const l of layers) l.node.destroy({ children: true });
     };
-  }, [app, root, view, selectedFleet, focusStar, idle, route, supply]);
+  }, [app, root, view, selectedFleet, focusStar, idle, route, supply, mode, zoomed, icons, peek]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'f' || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      fitRef.current();
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      if (e.key === 'f') fitRef.current();
+      if (e.key === 'v') onMode.current(modeRef.current === 'system' ? 'counters' : 'system');
+      if (e.key === 't') setPeek(true);
     };
+    const release = (e: KeyboardEvent) => {
+      if (e.key === 't') setPeek(false);
+    };
+    const blur = () => setPeek(false);
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', blur);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -234,14 +269,24 @@ export const Board = (props: BoardProps) => {
 
   return (
     <div className="board" ref={host}>
-      <button
-        type="button"
-        className="board-fit"
-        onClick={() => fitRef.current()}
-        title="Fit the map to the screen (F)"
-      >
-        Fit
-      </button>
+      <div className="board-tools">
+        <Segmented
+          label="View (V)"
+          value={mode}
+          options={[
+            ['system', 'System'],
+            ['counters', 'Counters'],
+          ]}
+          onChange={props.onMode}
+        />
+        <button
+          type="button"
+          onClick={() => fitRef.current()}
+          title="Fit the map to the screen (F)"
+        >
+          Fit
+        </button>
+      </div>
       {tip && (
         <div className="board-tip" ref={tipRef}>
           {tip.lines.map((line, i) => (

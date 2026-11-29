@@ -13,7 +13,7 @@ import transport from './transport.svg';
 
 export type IconName = ShipType | BatteryType | 'shield' | 'industry' | 'freight';
 
-const ICONS: Record<IconName, string> = {
+export const ICONS: Record<IconName, string> = {
   scout,
   transport,
   frigate,
