@@ -29,6 +29,7 @@ import { plannedRoute, pruneUnloads, staying, without } from './orderList';
 import { ProductionBanner, TurnTrack } from './ProductionBanner';
 import { budgets, nextProductionTurn, unspent } from './production';
 import { ResearchPanel } from './ResearchPanel';
+import { applyPlan, livePlan, type Plan, researchSpend } from './researchPlan';
 import { SystemCard } from './SystemCard';
 import type { Session } from './session';
 
@@ -40,12 +41,16 @@ export const OrdersScreen = ({
   session,
   asleep,
   onSleep,
+  plan: savedPlan,
+  onPlan,
   onSubmit,
   onQuit,
 }: {
   session: Session;
   asleep: readonly string[];
   onSleep: (fleets: readonly string[]) => void;
+  plan: Plan;
+  onPlan: (plan: Plan) => void;
   onSubmit: (orders: Order[]) => void;
   onQuit: () => void;
 }) => {
@@ -56,6 +61,27 @@ export const OrdersScreen = ({
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('fleets');
+  const plan = livePlan(view.research, savedPlan);
+  const mine = view.colonies.filter((c) => c.controller === view.player);
+  const [openColony, setOpenColony] = useState<string | null>(() => mine[0]?.id ?? null);
+  const changePlan = (next: Plan) => {
+    onPlan(next);
+    setOrders(
+      applyPlan(
+        orders,
+        view.research,
+        next,
+        mine.map((c) => [c.id, researchSpend(orders, c.id)] as const),
+      ),
+    );
+  };
+  const openColonyAt = (colony: string | null) => {
+    setOpenColony(colony);
+    setSelectedStar(null);
+  };
+  const focusStar =
+    selectedStar ??
+    (tab === 'colonies' ? (mine.find((c) => c.id === openColony)?.star ?? null) : null);
 
   const own = splitFleets(ownFleets(view), orders);
   const [woken] = useState(
@@ -100,13 +126,18 @@ export const OrdersScreen = ({
   const onHex = (hex: Hex) => {
     const star = starAt(view.map, hex);
     setSelectedStar(star?.id ?? null);
+    const colony = star ? mine.find((c) => c.star === star.id) : undefined;
     if (fleet && canTakeOrders(view, fleet) && star && !sameHex(star.hex, fleet.hex)) {
       const move: MoveOrder = { type: 'move', fleet: fleet.id, destination: star.id };
       setOrders([...without(without(orders, 'move', fleet.id), 'hold', fleet.id), move]);
       return;
     }
+    if (colony) setOpenColony(colony.id);
     const here = own.filter((f) => sameHex(f.hex, hex));
-    if (here.length === 0) return select(null);
+    if (here.length === 0) {
+      if (colony) setTab('colonies');
+      return select(null);
+    }
     const index = here.findIndex((f) => f.id === selected);
     select(here[(index + 1) % here.length]!);
   };
@@ -116,7 +147,7 @@ export const OrdersScreen = ({
   const queued = building(view, orders);
   const log = session.logs[view.player] ?? [];
 
-  const ownColonies = view.colonies.filter((c) => c.controller === view.player).length;
+  const ownColonies = mine.length;
   const tabs: readonly (readonly [Tab, string])[] = [
     ['fleets', `Fleets ${own.length}`],
     ['colonies', `Colonies ${ownColonies}${production ? ' •' : ''}`],
@@ -129,6 +160,7 @@ export const OrdersScreen = ({
       <Board
         view={view}
         selectedFleet={onBoard(selected)}
+        focusStar={focusStar}
         idle={idle.map((f) => onBoard(f.id)!)}
         route={route}
         supply={supply}
@@ -240,10 +272,16 @@ export const OrdersScreen = ({
               view={view}
               orders={orders}
               setOrders={setOrders}
+              plan={plan}
+              open={openColony}
+              onOpen={openColonyAt}
               onStar={setSelectedStar}
+              onPlanTab={() => setTab('research')}
             />
           )}
-          {tab === 'research' && <ResearchPanel view={view} orders={orders} />}
+          {tab === 'research' && (
+            <ResearchPanel view={view} orders={orders} plan={plan} onPlan={changePlan} />
+          )}
           {tab === 'log' && (
             <section>
               {log.length === 0 && <p className="muted">Nothing to report.</p>}

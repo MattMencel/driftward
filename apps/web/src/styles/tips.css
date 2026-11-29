@@ -1,7 +1,3 @@
-.techs li {
-  position: relative;
-}
-
 .tip {
   position: absolute;
   top: calc(100% + 4px);
@@ -22,7 +18,8 @@
   pointer-events: none;
 }
 
-.techs li:hover > .tip {
+.node:hover > .tip,
+.node:focus-visible > .tip {
   display: grid;
 }
 

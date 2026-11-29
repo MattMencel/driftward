@@ -6,6 +6,7 @@ import {
   type GameState,
   type Order,
   resolveTurn,
+  type TechId,
 } from '@driftward/rules';
 
 export interface Session {
@@ -15,6 +16,7 @@ export interface Session {
   readonly submitted: Readonly<Record<number, readonly Order[]>>;
   readonly logs: Readonly<Record<number, readonly GameEvent[]>>;
   readonly asleep?: Readonly<Record<number, readonly string[]>>;
+  readonly plans?: Readonly<Record<number, readonly TechId[]>>;
 }
 
 const STORAGE_KEY = 'driftward:hotseat:v4';
@@ -40,6 +42,7 @@ export const submitOrders = (session: Session, orders: readonly Order[]): Sessio
     submitted: {},
     logs,
     ...(session.asleep ? { asleep: session.asleep } : {}),
+    ...(session.plans ? { plans: session.plans } : {}),
   };
 };
 

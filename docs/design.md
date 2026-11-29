@@ -468,8 +468,7 @@ for the stars. Everything is procedural or flat vector. There's no hand-painted 
 - The map shows fleets by player shape, not by chit: a chit is unreadable at marker size.
 - Every screen shares one set of cardboard controls. Buttons are die-cut card with the chits'
   offset shadow and press flat to cream when chosen. Small choices are segmented button rows.
-  Counts are −/+ steppers on a cream strip that also take typed numbers, and research payments
-  add +5, +10 and Max.
+  Counts are −/+ steppers on a cream strip that also take typed numbers.
 - The orders panel pins the system card and the selected fleet at the top, with Fleets, Colonies,
   Research and Log tabs below. A sticky footer shows the order count with any errors and End
   turn, and opens the list of this turn's orders.
@@ -478,6 +477,17 @@ for the stars. Everything is procedural or flat vector. There's no hand-painted 
   fleets take their own orders that turn. Undo split folds it back and drops its orders.
 - Colonies build from a tray of chits: clicking one adds a unit, and a budget bar turns red when
   the spend passes Output.
+- Each colony header is a band in its star's spectral colour, with a habitability pill, Rich, and
+  the Output still unspent. One colony is open at a time. Opening a colony rings its hex on the map
+  with a pulsing outline, and clicking a star you hold opens its colony (and switches to the
+  Colonies tab when no fleet of yours is there to select).
+- Research is planned once per player, not per colony. The Research tab pins an ordered plan above
+  a tree of the three tracks, coloured per track, with each level's unlock rule written between
+  levels, cross-track requirements tagged, and discounts shown. Clicking an open technology adds
+  it to the plan. Each colony only sets how much Output goes to research; the client fills the plan
+  from the top and writes each colony's share into its build order, never paying past a
+  technology's cost. Progress bars show what is paid in solid colour and this turn's payments
+  striped. The plan is kept with the hotseat session and drops technologies once researched.
 
 ## Deferred
 
