@@ -1,7 +1,6 @@
 import type { GameView, Hex } from '@driftward/rules';
 import { Application, Assets, Container, type Texture } from 'pixi.js';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Segmented } from '../controls';
 import { centre, pixelToHex } from '../hexmath';
 import { ICONS } from '../icons/Icon';
 import { backdrop, mapBounds } from './backdrop';
@@ -32,7 +31,7 @@ export interface BoardProps {
   onNext: () => void;
   centre: { readonly hex: Hex; readonly seq: number } | null;
   notice: string | null;
-  tools?: ReactNode;
+  fitSeq: number;
   children?: ReactNode;
 }
 
@@ -44,6 +43,26 @@ interface Tip {
 
 const DRAG = 4;
 const ZOOM_SPEED = 0.0015;
+const LONG_PRESS = 500;
+const PAN_STEP = 80;
+
+const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [1, 0],
+  a: [1, 0],
+  ArrowRight: [-1, 0],
+  d: [-1, 0],
+  ArrowUp: [0, 1],
+  w: [0, 1],
+  ArrowDown: [0, -1],
+  s: [0, -1],
+};
+
+type Pointer = {
+  button: number;
+  pointerId: number;
+  pointerType: string;
+  global: { x: number; y: number };
+};
 
 const SHIPS = ['scout', 'transport', 'frigate', 'cruiser', 'dreadnought'] as const;
 
@@ -73,6 +92,7 @@ export const Board = (props: BoardProps) => {
   const cb = useRef(props);
   cb.current = props;
   const centreRef = useRef<(hex: Hex) => void>(() => {});
+  const panRef = useRef<(dx: number, dy: number) => void>(() => {});
   const viewRef = useRef(props.view);
   viewRef.current = props.view;
   const { view, selectedFleet, focusStar, idle, route, supply, mode } = props;
@@ -147,8 +167,24 @@ export const Board = (props: BoardProps) => {
         ),
       );
     };
+    panRef.current = (dx: number, dy: number) => {
+      fitted = false;
+      apply(clampCamera({ ...cam, x: cam.x + dx, y: cam.y + dy }, bounds, app.screen));
+    };
     let press: { x: number; y: number; cam: Camera; counter: Hex | null } | null = null;
     let dragged = false;
+    let held: ReturnType<typeof setTimeout> | undefined;
+    const touches = new Map<number, { x: number; y: number }>();
+    let pinch: { dist: number; cam: Camera } | null = null;
+    const spread = () => {
+      const [a, b] = [...touches.values()];
+      return a && b
+        ? {
+            dist: Math.hypot(a.x - b.x, a.y - b.y),
+            mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+          }
+        : null;
+    };
     let over: string | null = null;
     const ownCounterAt = (hex: Hex) => {
       const v = viewRef.current;
@@ -157,14 +193,38 @@ export const Board = (props: BoardProps) => {
         v.fleets.some((f) => f.owner === v.player && f.hex.q === hex.q && f.hex.r === hex.r)
       );
     };
-    const down = (e: { button: number; global: { x: number; y: number } }) => {
+    const down = (e: Pointer) => {
       if (e.button !== 0) return;
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.global.x, y: e.global.y });
+        const s = spread();
+        if (s) {
+          clearTimeout(held);
+          press = null;
+          dragged = true;
+          pinch = { dist: s.dist, cam };
+          return;
+        }
+      }
       const hex = hexAt(e);
       press = { x: e.global.x, y: e.global.y, cam, counter: ownCounterAt(hex) ? hex : null };
       dragged = false;
       over = null;
+      clearTimeout(held);
+      if (e.pointerType === 'touch') {
+        const at = { x: e.global.x, y: e.global.y };
+        held = setTimeout(() => {
+          if (!press || dragged) return;
+          dragged = true;
+          press = null;
+          cb.current.onContext(hex, at);
+        }, LONG_PRESS);
+      }
     };
-    const up = (e: { global: { x: number; y: number } }) => {
+    const up = (e: Pointer) => {
+      clearTimeout(held);
+      touches.delete(e.pointerId);
+      if (touches.size < 2) pinch = null;
       if (press?.counter && dragged) cb.current.onDropCounter(press.counter, hexAt(e));
       press = null;
       app.canvas.style.cursor = '';
@@ -172,11 +232,21 @@ export const Board = (props: BoardProps) => {
     const tap = (e: { global: { x: number; y: number }; shiftKey?: boolean }) => {
       if (!dragged) cb.current.onHex(hexAt(e), !!e.shiftKey);
     };
-    const move = (e: { global: { x: number; y: number } }) => {
+    const move = (e: Pointer) => {
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.global.x, y: e.global.y });
+      const s = pinch && spread();
+      if (pinch && s) {
+        fitted = false;
+        apply(zoomAt(pinch.cam, s.mid, s.dist / pinch.dist, bounds, app.screen));
+        return;
+      }
       if (press) {
         const dx = e.global.x - press.x;
         const dy = e.global.y - press.y;
-        if (!dragged && Math.hypot(dx, dy) > DRAG) dragged = true;
+        if (!dragged && Math.hypot(dx, dy) > DRAG) {
+          dragged = true;
+          clearTimeout(held);
+        }
         if (dragged && press.counter) {
           app.canvas.style.cursor = 'grabbing';
           setTip(null);
@@ -246,6 +316,8 @@ export const Board = (props: BoardProps) => {
       app.ticker.remove(tick);
       fitRef.current = () => {};
       centreRef.current = () => {};
+      panRef.current = () => {};
+      clearTimeout(held);
       app.canvas.removeEventListener('contextmenu', context);
       app.stage.off('pointerdown', down);
       app.stage.off('pointerup', up);
@@ -291,6 +363,11 @@ export const Board = (props: BoardProps) => {
       if (e.key === 'n') cb.current.onNext();
       if (e.key === 'v') cb.current.onMode(modeRef.current === 'system' ? 'counters' : 'system');
       if (e.key === 't') setPeek(true);
+      const pan = PAN_KEYS[e.key];
+      if (pan) {
+        e.preventDefault();
+        panRef.current(pan[0] * PAN_STEP, pan[1] * PAN_STEP);
+      }
     };
     const release = (e: KeyboardEvent) => {
       if (e.key === 't') setPeek(false);
@@ -309,6 +386,10 @@ export const Board = (props: BoardProps) => {
   useEffect(() => {
     if (props.centre) centreRef.current(props.centre.hex);
   }, [props.centre]);
+
+  useEffect(() => {
+    if (props.fitSeq > 0) fitRef.current();
+  }, [props.fitSeq]);
 
   useLayoutEffect(() => {
     const el = tipRef.current;
@@ -331,22 +412,17 @@ export const Board = (props: BoardProps) => {
       )}
       {props.children}
       <div className="board-tools">
-        <Segmented
-          label="View (V)"
-          value={mode}
-          options={[
-            ['system', 'System'],
-            ['counters', 'Counters'],
-          ]}
-          onChange={props.onMode}
-        />
-        {props.tools}
         <button
           type="button"
-          onClick={() => fitRef.current()}
-          title="Fit the map to the screen (F)"
+          className="board-peek"
+          aria-pressed={peek}
+          title="Hold to hide the counters (T)"
+          onPointerDown={() => setPeek(true)}
+          onPointerUp={() => setPeek(false)}
+          onPointerLeave={() => setPeek(false)}
+          onPointerCancel={() => setPeek(false)}
         >
-          Fit
+          Peek
         </button>
       </div>
       {tip && (

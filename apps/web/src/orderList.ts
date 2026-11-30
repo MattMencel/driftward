@@ -120,3 +120,8 @@ export const pruneUnloads = (view: GameView, fleets: readonly Fleet[], orders: O
     const star = starById(view.map, o.target.star).hex;
     return sameHex(star, fleet.hex) || sameHex(star, endHex(view, fleet, orders));
   });
+
+export const composition = (fleet: Fleet) =>
+  SHIP_TYPES.map((t) => [t, fleet.ships.filter((s) => s.type === t).length] as const).filter(
+    ([, n]) => n > 0,
+  );
