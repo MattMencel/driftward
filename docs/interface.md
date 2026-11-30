@@ -153,11 +153,13 @@ and destination, and Transports with the population aboard.
   named after its parent (f1+1) until the turn resolves and it gets a real id. Both fleets take
   their own orders that turn. Undo split folds it back and drops its orders.
 - Dropping one fleet's chits onto another fleet merges them.
+- Under the fleets, the selected fleet's unload steppers set how many colonists or Industry
+  Transports land on each planet here and at the end of the move.
 
-**Colony tray** (System view): the colony header in its star's spectral colour with a habitability
-pill, Rich, population and Industry; the build queue as chits, each with − to take one off; a
-budget bar that turns red when the spend passes Output; and the research share with the technology
-it is paying toward.
+**System tray** (System view): the selected star's system card, a row per planet with what the
+player knows of its colonies. For a colony of yours it adds the installations as chits, the build
+tray of chits (click to add one, − to take one off), a budget bar that turns red when the spend
+passes Output, and the research share with the technologies it is paying toward.
 
 ## HUD
 
@@ -167,9 +169,9 @@ A slim bar across the top of the screen holds:
 - The view toggle.
 - The N hint: "2 need orders · Next" in Counter view, "3 colonies with Output left · Next" in
   System view. It hides when there's nothing to go to.
-- Research and Log buttons, each opening a drawer over the right side of the board.
+- Research, Planets and Log buttons, each opening a drawer over the right side of the board.
 - The fit button.
-- End turn, with the order count and an error badge. Clicking the count opens this turn's order
+- Quit, and End turn with the order count and an error badge. Clicking the count opens this turn's order
   list. End turn has no keyboard shortcut, because nothing can be undone once every player has
   submitted.
 
@@ -181,7 +183,10 @@ fills the plan from the top and writes each colony's share into its build order,
 a technology's cost. Progress bars show what is paid in solid colour and this turn's payments
 striped. The plan is kept with the hotseat session and drops technologies once researched.
 
-**Log drawer.** This player's events from the last resolution, newest first.
+**Planets drawer.** Every known planet and every sensed but unexplored star, filtered by All, Open
+or Prime. Picking one switches to System view on that star.
+
+**Log drawer.** This player's events from the last resolution, in the order they happened.
 
 ## Keys
 
@@ -199,8 +204,8 @@ System view does the same for the colony.
 
 ## Touch
 
-Tap selects, long-press opens the wheel, dragging a counter moves it and pinching zooms. A peek
-button in the HUD stands in for holding T.
+Tap selects, long-press opens the wheel, dragging a counter moves it and pinching zooms. A Peek
+button in the board's top-right corner stands in for holding T: counters hide while it is held.
 
 ## Code
 

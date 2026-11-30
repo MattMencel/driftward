@@ -18,6 +18,7 @@ import type { FleetStatus } from './fleetStatus';
 import { fleetOrder, plannedRoute, without } from './orderList';
 import { budgets } from './production';
 import type { Plan } from './researchPlan';
+import { SystemCard } from './SystemCard';
 import { type Effect, fleetWheel, systemWheel } from './wheels';
 
 const NOTICE_MS = 2600;
@@ -44,6 +45,7 @@ export const useBoardOrders = ({
   plan,
   systemStar,
   onSystem,
+  onCloseSystem,
   onResearch,
 }: {
   view: GameView;
@@ -60,6 +62,7 @@ export const useBoardOrders = ({
   plan: Plan;
   systemStar: string | null;
   onSystem: (star: string) => void;
+  onCloseSystem: () => void;
   onResearch: () => void;
 }) => {
   const [wheel, setWheel] = useState<{
@@ -216,17 +219,19 @@ export const useBoardOrders = ({
           onClose={() => setWheel(null)}
         />
       )}
-      {mode === 'system' && trayColony && (
+      {mode === 'system' && systemStar && (
         <div className="board-tray board-tray-colony">
-          <strong>{starById(view.map, trayColony.star).name}</strong>
-          <ColonyBuild
-            view={view}
-            orders={orders}
-            setOrders={setOrders}
-            plan={plan}
-            colony={trayColony}
-            onPlanTab={onResearch}
-          />
+          <SystemCard view={view} star={systemStar} onClose={onCloseSystem} />
+          {trayColony && (
+            <ColonyBuild
+              view={view}
+              orders={orders}
+              setOrders={setOrders}
+              plan={plan}
+              colony={trayColony}
+              onPlanTab={onResearch}
+            />
+          )}
         </div>
       )}
       {mode === 'counters' && trayFleet && (

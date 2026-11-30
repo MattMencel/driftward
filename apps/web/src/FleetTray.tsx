@@ -1,10 +1,10 @@
 import type { Fleet, GameView, Order, ShipType } from '@driftward/rules';
 import { useState } from 'react';
-import { composition } from './FleetPanel';
+import { ColonistUnload, IndustryUnload } from './FleetCargo';
 import type { FleetStatus } from './fleetStatus';
 import { Chit, Chits } from './icons/Icon';
-import { pickShips, staying, unloadingShips } from './orderList';
-import { mergedInto, toggleMerge } from './wheels';
+import { composition, pickShips, staying, unloadingShips } from './orderList';
+import { cargoStars, mergedInto, toggleMerge } from './wheels';
 
 type Picked = Partial<Record<ShipType, number>>;
 
@@ -129,6 +129,8 @@ export const FleetTray = ({
     );
   }
 
+  const current = fleets.find((f) => f.id === selected);
+  const cargo = current ? { view, fleet: current, orders, setOrders } : null;
   return (
     <div className="board-tray">
       <div className="board-tray-row">
@@ -159,6 +161,16 @@ export const FleetTray = ({
           );
         })}
       </div>
+      {cargo && (
+        <div className="board-tray-cargo">
+          {cargoStars(view, cargo.fleet, orders).map((star) => (
+            <div key={star.id}>
+              <ColonistUnload {...cargo} star={star} />
+              <IndustryUnload {...cargo} star={star} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

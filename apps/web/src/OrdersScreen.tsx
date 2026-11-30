@@ -1,6 +1,5 @@
 import {
   canTakeOrders,
-  carrying,
   type Fleet,
   type GameEvent,
   type GameView,
@@ -19,27 +18,24 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from './board/Board';
 import { openingView, type View } from './board/counters';
-import { PLAYER_CSS } from './board/palette';
 import { useBoardOrders } from './boardOrders';
-import { building } from './building';
-import { ColoniesPanel } from './ColoniesPanel';
-import { PlayerMark } from './controls';
 import { describe } from './describe';
-import { composition, FleetPanel } from './FleetPanel';
 import { byStatus, enemyNear, fleetStatus, needsOrders } from './fleetStatus';
-import { Chits } from './icons/Icon';
-import { OrdersFooter } from './OrdersFooter';
-import { plannedRoute, pruneUnloads, staying, without } from './orderList';
-import { ProductionBanner, TurnTrack } from './ProductionBanner';
+import { type Drawer, Hud } from './Hud';
+import { plannedRoute, pruneUnloads, without } from './orderList';
+import { PlanetsList } from './PlanetsList';
 import { budgets, nextProductionTurn, unspent } from './production';
 import { ResearchPanel } from './ResearchPanel';
 import { applyPlan, livePlan, type Plan, researchSpend } from './researchPlan';
-import { SystemCard } from './SystemCard';
 import type { Session } from './session';
 
-type Tab = 'fleets' | 'colonies' | 'research' | 'log';
-
 const sameHex = (a: Hex, b: Hex) => a.q === b.q && a.r === b.r;
+
+const DRAWER_NAME: Record<Drawer, string> = {
+  research: 'Research',
+  log: 'Log',
+  planets: 'Known planets',
+};
 
 const LogList = ({ view, log }: { view: GameView; log: readonly GameEvent[] }) => (
   <section>
@@ -75,13 +71,12 @@ export const OrdersScreen = ({
     setRawOrders(pruneUnloads(view, splitFleets(ownFleets(view), next), next));
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedStar, setSelectedStar] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('fleets');
-  const [mode, setMode] = useState<View>(() =>
-    openingView(isProductionTurn(view.turn, view.lastTurn)),
-  );
+  const production = isProductionTurn(view.turn, view.lastTurn);
+  const [mode, setMode] = useState<View>(() => openingView(production));
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
+  const [fitSeq, setFitSeq] = useState(0);
   const plan = livePlan(view.research, savedPlan);
   const mine = view.colonies.filter((c) => c.controller === view.player);
-  const [openColony, setOpenColony] = useState<string | null>(() => mine[0]?.id ?? null);
   const changePlan = (next: Plan) => {
     onPlan(next);
     setOrders(
@@ -93,20 +88,6 @@ export const OrdersScreen = ({
       ),
     );
   };
-  const openColonyAt = (colony: string | null) => {
-    setOpenColony(colony);
-    setSelectedStar(null);
-  };
-  const [drawer, setDrawer] = useState<'research' | 'log' | null>(null);
-  const systemStar = selectedStar ?? mine.find((c) => c.id === openColony)?.star ?? null;
-  const onSystem = (star: string) => {
-    setSelectedStar(star);
-    const colony = mine.find((c) => c.star === star);
-    if (colony) setOpenColony(colony.id);
-  };
-  const focusStar =
-    selectedStar ??
-    (tab === 'colonies' ? (mine.find((c) => c.id === openColony)?.star ?? null) : null);
 
   const own = splitFleets(ownFleets(view), orders);
   const [woken] = useState(
@@ -115,18 +96,12 @@ export const OrdersScreen = ({
   const sleeping = asleep.filter((id) => own.some((f) => f.id === id) && !woken.has(id));
   const sleep = { asleep: new Set(sleeping), woken };
   const status = (f: Fleet) => fleetStatus(view, f, orders, sleep);
-  const listed = byStatus(own, status);
-  const idle = listed.filter((f) => needsOrders(status(f)));
+  const idle = byStatus(own, status).filter((f) => needsOrders(status(f)));
   useEffect(() => {
     if (sleeping.length !== asleep.length) onSleep(sleeping);
   });
   const toggleSleep = (id: string) =>
     onSleep(sleeping.includes(id) ? sleeping.filter((s) => s !== id) : [...sleeping, id]);
-  const nextIdle = () => {
-    const at = idle.findIndex((f) => f.id === selected);
-    const next = idle[(at + 1) % idle.length];
-    if (next) select(next);
-  };
   const newFrom = (id: string) => orders.find((o) => o.type === 'split' && o.as === id);
   const onBoard = (id: string | null): string | null => {
     const split = id ? newFrom(id) : undefined;
@@ -145,8 +120,9 @@ export const OrdersScreen = ({
     [view, fleet],
   );
   const errors = validateOrders(view, orders);
-
-  const select = (f: Fleet | null) => setSelected(f?.id ?? null);
+  const allBudgets = production ? budgets(view, orders) : [];
+  const withOutput = allBudgets.filter((b) => b.output > b.spent).length;
+  const log = session.logs[view.player] ?? [];
 
   const interact = useBoardOrders({
     view,
@@ -161,231 +137,97 @@ export const OrdersScreen = ({
     status,
     mode,
     plan,
-    systemStar,
-    onSystem,
+    systemStar: selectedStar,
+    onSystem: setSelectedStar,
+    onCloseSystem: () => setSelectedStar(null),
     onResearch: () => setDrawer('research'),
   });
 
   const onHex = (hex: Hex, shift: boolean) => {
     const star = starAt(view.map, hex);
-    setSelectedStar(star?.id ?? null);
-    const colony = star ? mine.find((c) => c.star === star.id) : undefined;
-    if (mode === 'counters' && interact.targeting) {
-      interact.target(hex, shift);
-      return;
-    }
-    if (mode === 'system') {
-      setSelectedStar(star?.id ?? null);
-      if (colony) setOpenColony(colony.id);
-      return;
-    }
+    if (mode === 'system') return setSelectedStar(star?.id ?? null);
+    if (interact.targeting) return interact.target(hex, shift);
     if (fleet && canTakeOrders(view, fleet) && star && !sameHex(star.hex, fleet.hex)) {
       const move: MoveOrder = { type: 'move', fleet: fleet.id, destination: star.id };
       setOrders([...without(without(orders, 'move', fleet.id), 'hold', fleet.id), move]);
       return;
     }
-    if (colony) setOpenColony(colony.id);
     const here = own.filter((f) => sameHex(f.hex, hex));
-    if (here.length === 0) {
-      if (colony) setTab('colonies');
-      return select(null);
-    }
+    if (here.length === 0) return setSelected(null);
     const index = here.findIndex((f) => f.id === selected);
-    select(here[(index + 1) % here.length]!);
+    setSelected(here[(index + 1) % here.length]!.id);
   };
 
-  const production = isProductionTurn(view.turn, view.lastTurn);
-  const allBudgets = production ? budgets(view, orders) : [];
-  const queued = building(view, orders);
-  const log = session.logs[view.player] ?? [];
-
-  const ownColonies = mine.length;
-  const tabs: readonly (readonly [Tab, string])[] = [
-    ['fleets', `Fleets ${own.length}`],
-    ['colonies', `Colonies ${ownColonies}${production ? ' •' : ''}`],
-    ['research', 'Research'],
-    ['log', `Log ${log.length}`],
-  ];
+  const hint =
+    mode === 'counters'
+      ? idle.length > 0
+        ? `${idle.length} need orders`
+        : null
+      : withOutput > 0
+        ? `${withOutput} ${withOutput === 1 ? 'colony' : 'colonies'} with Output left`
+        : null;
 
   return (
     <div className="game">
+      <Hud
+        view={view}
+        mode={mode}
+        onMode={setMode}
+        hint={hint}
+        onNext={interact.board.onNext}
+        drawer={drawer}
+        onDrawer={setDrawer}
+        logCount={log.length}
+        onFit={() => setFitSeq((n) => n + 1)}
+        orders={orders}
+        errors={errors}
+        setOrders={setOrders}
+        onQuit={onQuit}
+        unspent={unspent(allBudgets)}
+        nextProduction={nextProductionTurn(view.turn, view.lastTurn)}
+        onSpend={() => setMode('system')}
+        onSubmit={() => onSubmit(orders)}
+      />
       <Board
         view={view}
         selectedFleet={onBoard(selected)}
-        focusStar={focusStar}
+        focusStar={mode === 'system' ? selectedStar : null}
         idle={idle.map((f) => onBoard(f.id)!)}
         route={interact.dragRoute ?? route}
         supply={supply}
         onHex={onHex}
         mode={mode}
         onMode={setMode}
+        fitSeq={fitSeq}
         {...interact.board}
-        tools={
-          <span className="seg">
-            {(
-              [
-                ['research', 'Research'],
-                ['log', `Log ${log.length}`],
-              ] as const
-            ).map(([id, text]) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={drawer === id}
-                className={drawer === id ? 'on' : ''}
-                onClick={() => setDrawer(drawer === id ? null : id)}
-              >
-                {text}
-              </button>
-            ))}
-          </span>
-        }
       >
         {interact.board.children}
         {drawer && (
-          <aside className="board-drawer" aria-label={drawer === 'research' ? 'Research' : 'Log'}>
-            <button type="button" className="board-drawer-close" onClick={() => setDrawer(null)}>
+          <aside className="board-drawer" aria-label={DRAWER_NAME[drawer]}>
+            <button
+              type="button"
+              className="board-drawer-close"
+              aria-label={`Close ${DRAWER_NAME[drawer]}`}
+              onClick={() => setDrawer(null)}
+            >
               ×
             </button>
-            {drawer === 'research' ? (
+            {drawer === 'research' && (
               <ResearchPanel view={view} orders={orders} plan={plan} onPlan={changePlan} />
-            ) : (
-              <LogList view={view} log={log} />
+            )}
+            {drawer === 'log' && <LogList view={view} log={log} />}
+            {drawer === 'planets' && (
+              <PlanetsList
+                view={view}
+                onStar={(star) => {
+                  setMode('system');
+                  setSelectedStar(star);
+                }}
+              />
             )}
           </aside>
         )}
       </Board>
-      <aside className="panel">
-        <header>
-          <strong style={{ color: PLAYER_CSS[view.player] }}>
-            <PlayerMark player={view.player} /> {view.players[view.player]!.name}
-          </strong>
-          <span className="muted">
-            Turn {view.turn}/{view.lastTurn}
-          </span>
-        </header>
-        <TurnTrack view={view} />
-        {production && allBudgets.some((b) => b.output > 0) && (
-          <ProductionBanner all={allBudgets} onGo={() => setTab('colonies')} />
-        )}
-
-        <div className="panel-scroll">
-          {selectedStar && (
-            <SystemCard view={view} star={selectedStar} onClose={() => setSelectedStar(null)} />
-          )}
-
-          {fleet && (
-            <FleetPanel
-              key={fleet.id}
-              view={view}
-              fleet={fleet}
-              own={own}
-              orders={orders}
-              setOrders={setOrders}
-              route={route}
-              onSelect={setSelected}
-              asleep={sleeping.includes(fleet.id)}
-              onSleep={() => toggleSleep(fleet.id)}
-            />
-          )}
-
-          <div className="tabs" role="tablist" aria-label="Panel">
-            {tabs.map(([id, text]) => (
-              <button
-                type="button"
-                role="tab"
-                key={id}
-                aria-selected={tab === id}
-                className={tab === id ? 'on' : ''}
-                onClick={() => setTab(id)}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-
-          {tab === 'fleets' && (
-            <section>
-              {idle.length > 0 && (
-                <div className="row fleets-head">
-                  <span className="tag idle">{idle.length} need orders</span>
-                  <button type="button" onClick={nextIdle}>
-                    Next idle →
-                  </button>
-                </div>
-              )}
-              {queued.length > 0 && (
-                <ul className="building">
-                  {queued.map((b) => (
-                    <li key={b.colony}>
-                      <span className="label">Building</span>
-                      <span>
-                        {b.name} <span className="muted">· new fleet on turn {view.turn + 1}</span>
-                      </span>
-                      <Chits items={b.items} owner={view.player} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <ul className="fleets">
-                {listed.map((f) => (
-                  <li key={f.id}>
-                    <button
-                      type="button"
-                      className={[f.id === selected ? 'active' : '', status(f).kind].join(' ')}
-                      onClick={() => select(f)}
-                    >
-                      <span>{f.id}</span>
-                      <span className="muted">
-                        {starAt(view.map, f.hex)?.name ??
-                          (sameHex(f.hex, view.players[view.player]!.entry)
-                            ? 'entry'
-                            : 'deep space')}
-                        {newFrom(f.id) ? ' · new' : ''}
-                      </span>
-                      <span className={`tag ${status(f).kind}`}>{status(f).text}</span>
-                      <span>
-                        <Chits items={composition(staying(f, orders))} owner={view.player} />
-                        {carrying(f.ships, 'industry').length > 0
-                          ? ` (${carrying(f.ships, 'industry').length} with Industry)`
-                          : ''}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {tab === 'colonies' && (
-            <ColoniesPanel
-              view={view}
-              orders={orders}
-              setOrders={setOrders}
-              plan={plan}
-              open={openColony}
-              onOpen={openColonyAt}
-              onStar={setSelectedStar}
-              onPlanTab={() => setTab('research')}
-            />
-          )}
-          {tab === 'research' && (
-            <ResearchPanel view={view} orders={orders} plan={plan} onPlan={changePlan} />
-          )}
-          {tab === 'log' && <LogList view={view} log={log} />}
-        </div>
-
-        <OrdersFooter
-          view={view}
-          orders={orders}
-          errors={errors}
-          setOrders={setOrders}
-          onQuit={onQuit}
-          unspent={unspent(allBudgets)}
-          nextProduction={nextProductionTurn(view.turn, view.lastTurn)}
-          onSpend={() => setTab('colonies')}
-          onSubmit={() => onSubmit(orders)}
-        />
-      </aside>
     </div>
   );
 };

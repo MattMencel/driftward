@@ -5,7 +5,6 @@ import {
   type GameView,
   has,
   industryCap,
-  type MergeOrder,
   type Order,
   type Star,
 } from '@driftward/rules';
@@ -13,40 +12,6 @@ import { Stepper } from './controls';
 import { setUnload, unloadingCount, unloadsOf } from './orderList';
 
 const sameHex = (a: Fleet['hex'], b: Fleet['hex']) => a.q === b.q && a.r === b.r;
-
-export const MergeControls = ({
-  fleet,
-  own,
-  orders,
-  setOrders,
-}: {
-  fleet: Fleet;
-  own: readonly Fleet[];
-  orders: Order[];
-  setOrders: (orders: Order[]) => void;
-}) => {
-  const others = own.filter((f) => f.id !== fleet.id && sameHex(f.hex, fleet.hex));
-  if (others.length === 0) return null;
-  const merge = orders.find((o): o is MergeOrder => o.type === 'merge' && o.fleets[0] === fleet.id);
-  const joined = merge?.fleets.slice(1) ?? [];
-  const toggle = (id: string) => {
-    const next = joined.includes(id) ? joined.filter((j) => j !== id) : [...joined, id];
-    const rest = orders.filter((o) => o !== merge);
-    setOrders(next.length > 0 ? [...rest, { type: 'merge', fleets: [fleet.id, ...next] }] : rest);
-  };
-  return others.map((f) => (
-    <button
-      type="button"
-      key={f.id}
-      className={joined.includes(f.id) ? 'on' : ''}
-      aria-pressed={joined.includes(f.id)}
-      title={`Merge ${f.id} into ${fleet.id}`}
-      onClick={() => toggle(f.id)}
-    >
-      Merge {f.id}
-    </button>
-  ));
-};
 
 type CargoProps = {
   view: GameView;

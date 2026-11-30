@@ -1,21 +1,3 @@
-.fleets button {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-}
-
-.fleets button > span:last-child {
-  grid-column: 2 / 4;
-}
-
-.fleets button.idle,
-.fleets button.woken {
-  border-left: 3px solid #ffb74d;
-  border-radius: 0;
-}
-
-.fleets button.asleep {
-  opacity: 0.6;
-}
-
 .tag {
   justify-self: end;
   padding: 1px 6px;
