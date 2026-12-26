@@ -74,7 +74,8 @@ range, map size) is tuned for Standard: crossing the map takes about a third of 
   players, two corners and the middle of the far edge for 3, all four corners for 4. Before a player
   has a colony, their entry hex is their only source of supply range.
 - **Fair starts.** Each entry hex must have at least 4 stars within 8 hexes, and the counts for all
-  players may differ by at most 1. The generator rerolls the map from the seed until this holds.
+  players may differ by at most 1. The generator rerolls the map from the seed until this holds,
+  and stops with an error after 1,000 rolls.
 - 3 + player count **nebulae** (5–7), each 5–10 hexes, kept more than 3 hexes from every entry
   hex. Entering a nebula hex must be the first step of a move and ends it, so a ship crosses a
   nebula 1 hex per turn. A ship that starts its turn in a nebula leaves at full speed.

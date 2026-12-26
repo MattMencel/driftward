@@ -30,6 +30,12 @@ describe.each(PLAYERS)('generateMap for %i players', (players) => {
     expect(a).not.toEqual(b);
   });
 
+  it.each([1e30, 1e300, Number.NaN])('finds a fair map for the extreme seed %d', (seed) => {
+    const counts = homeStarCounts(generateMap(players, seed));
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(MIN_HOME_STARS);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(MAX_HOME_STAR_SPREAD);
+  });
+
   it.each(SEEDS)('produces a valid, fair map for seed %i', (seed) => {
     const map = generateMap(players, seed);
     const { cols, rows } = MAP_SIZE[players];
