@@ -34,6 +34,7 @@ export const HOME_RADIUS = 8;
 export const MIN_HOME_STARS = 4;
 export const MAX_HOME_STAR_SPREAD = 1;
 export const NEBULA_CLEARANCE = 3;
+export const MAX_MAP_ATTEMPTS = 1000;
 
 export type SpectralMix = Readonly<Record<Spectral, number>>;
 
@@ -170,11 +171,15 @@ export const generateMap = (
   const mix = options.spectralMix ?? DEFAULT_SPECTRAL_MIX;
   const { cols, rows } = MAP_SIZE[players];
   const entries = entryHexes(players, cols, rows);
-  for (let attempt = 0; ; attempt++) {
-    const rng = createRng(seed + attempt * 0x9e3779b1);
+  // Reduce to 32 bits first: adding the offset to a huge seed is lost to rounding,
+  // so every attempt would reroll the same map.
+  const base = seed >>> 0;
+  for (let attempt = 0; attempt < MAX_MAP_ATTEMPTS; attempt++) {
+    const rng = createRng(base + attempt * 0x9e3779b1);
     const nebulae = growNebulae(rng, players, cols, rows, entries);
     const stars = placeStars(rng, cols, rows, entries, nebulae, mix);
     const map: GalaxyMap = { seed, cols, rows, stars, nebulae, entries };
     if (isFair(map)) return map;
   }
+  throw new Error(`No fair map found for seed ${seed} after ${MAX_MAP_ATTEMPTS} attempts`);
 };
